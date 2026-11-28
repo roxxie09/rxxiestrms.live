@@ -53,9 +53,10 @@
   .tg-meta { color: #9a9a9a; font-size: 0.9rem; margin-top: 4px; }
   .tg-bar { height: 3px; max-width: 260px; margin-top: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
   .tg-bar span { display: block; height: 100%; background: pink; }
+  .tg-bar.live span { background: #e8344e; }
   .tg-tags { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
   .tg-tag { padding: 0 8px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; color: #9a9a9a; border: 1px solid rgba(255, 255, 255, 0.15); }
-  .tg-tag.live { color: pink; border-color: rgba(255, 192, 203, 0.5); }
+  .tg-tag.live { color: #ff6b7d; border-color: rgba(232, 52, 78, 0.6); }
   .tg-tag.new { color: #4da3ff; border-color: rgba(77, 163, 255, 0.5); }
   .tg-desc { color: #cfcfcf; font-size: 0.92rem; margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .ch-link {
@@ -88,6 +89,14 @@
     color: pink; font-weight: 600; font-size: 0.9rem; border: 0; text-align: left; cursor: pointer;
     border-right: 1px solid rgba(255, 255, 255, 0.08); }
   .tg-ruler { position: relative; flex: 0 0 auto; }
+  /* back to now: shows at the end of the clock cell, next to the time line, once now is scrolled out of sight */
+  .tg-backwrap { position: sticky; left: var(--chw); z-index: 6; flex: 0 0 0; width: 0; }
+  .tg-back { position: absolute; top: 4px; right: 8px; display: flex; align-items: center; gap: 3px; height: 26px; padding: 0 11px 0 7px;
+    border-radius: 999px; border: 1px solid rgba(255, 192, 203, 0.55); background: #1f1418; color: pink; font: inherit;
+    font-size: 0.8rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6); }
+  .tg-back[hidden] { display: none; }
+  .tg-back:hover, .tg-back:focus-visible { background: pink; border-color: pink; color: #121212; outline: none; }
+  .tg-back svg { flex: 0 0 auto; }
   .tg-tick { position: absolute; top: 0; bottom: 0; padding: 8px 8px; font-size: 0.8rem; color: #9a9a9a; white-space: nowrap;
     border-left: 1px solid rgba(255, 255, 255, 0.12); }
   .tg-rows { list-style: none; margin: 0; padding: 0; }
@@ -110,6 +119,7 @@
   .tg-cell .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tg-cell .w { font-size: 0.78rem; color: #9a9a9a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tg-cell.now { background-color: #1b2230; border-color: rgba(77, 163, 255, 0.35); color: #fff; }
+  .tg-cell.live-now { background-color: #2a1418; border-color: rgba(232, 52, 78, 0.55); }
   .tg-cell.past { opacity: 0.5; }
   .tg-cell.none { background: #141414; color: #6f6f6f; }
   .tg-cell.none .t { font-weight: 400; }
@@ -117,8 +127,11 @@
   .tg-cell.sel, .tg-cell:focus-visible { background: #2f80ff; border-color: #2f80ff; color: #fff; opacity: 1; outline: none; }
   .tg-cell.sel .w, .tg-cell:focus-visible .w { color: rgba(255, 255, 255, 0.85); }
   .tg-cell.none.sel, .tg-cell.none:focus-visible { background: #1b2230; border-color: #4da3ff; color: #cfcfcf; }
-  .tg-mark { margin-right: 6px; font-size: 0.68rem; font-weight: 700; color: pink; }
-  .tg-cell.sel .tg-mark { color: #fff; }
+  .tg-live { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 3px; font-size: 0.62rem; font-weight: 700;
+    line-height: 1.5; letter-spacing: 0.04em; vertical-align: 1px; color: #fff; background: #e8344e; }
+  .tg-new { margin-right: 6px; font-size: 0.66rem; font-weight: 700; color: #4da3ff; }
+  .tg-cell.sel .tg-live, .tg-cell:focus-visible .tg-live { background: #fff; color: #e8344e; }
+  .tg-cell.sel .tg-new, .tg-cell:focus-visible .tg-new { color: #fff; }
   .tg.dragging, .tg.dragging * { cursor: grabbing !important; user-select: none; }
   .tg-cell.hit { border-color: pink; box-shadow: inset 0 0 0 1px pink; }
   .tg-row.byshow .tg-cell:not(.hit) { opacity: 0.4; }
@@ -141,6 +154,8 @@
     .tg-info .ch-link { order: 3; margin-left: auto; }
     .tg { height: 62vh; }
     .tg-corner { padding: 7px 8px; font-size: 0.8rem; }
+    .tg-back { right: 5px; padding: 0 8px 0 4px; font-size: 0.72rem; }
+    .tg.away .tg-corner { color: transparent; }     /* no room for both: the button takes the clock's place */
     a.ch { padding: 4px 6px; justify-content: center; }
     .ch-icon { flex-basis: 88px; width: 88px; height: 50px; padding: 3px 4px; }
     .ch-badge { font-size: 0.72rem; line-height: 1.15; text-align: center; padding: 2px 4px; }
@@ -189,7 +204,7 @@
 <section aria-live="polite" class="tg-info" hidden id="tgInfo"></section>
 <div class="tg" hidden id="tg">
 <div class="tg-inner" id="tgInner">
-<div class="tg-head"><button class="tg-corner" id="tgClock" title="Back to now" type="button"></button><div class="tg-ruler" id="tgRuler"></div></div>
+<div class="tg-head"><button class="tg-corner" id="tgClock" title="Back to now" type="button"></button><div class="tg-backwrap"><button class="tg-back" hidden id="tgBack" title="Back to now" type="button"><svg aria-hidden="true" height="12" viewbox="0 0 16 16" width="12"><path d="M10.5 2.5 5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></svg>Now</button></div><div class="tg-ruler" id="tgRuler"></div></div>
 <ul class="tg-rows" id="chList"></ul>
 <div class="tg-now" hidden id="tgNow"></div>
 </div>
@@ -230,6 +245,7 @@
     var ruler = document.getElementById('tgRuler');
     var nowLine = document.getElementById('tgNow');
     var clockBtn = document.getElementById('tgClock');
+    var backBtn = document.getElementById('tgBack');
     var info = document.getElementById('tgInfo');
     var msg = document.getElementById('hubMsg');
     var search = document.getElementById('hubSearch');
@@ -241,6 +257,7 @@
     var shown = null;  // what the panel on top shows right now (the selected show, or the one under the mouse)
     var canHover = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
     var phone = window.matchMedia ? window.matchMedia('(max-width: 576px)') : null;
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function niceName(n) {
       if (AUTO && AUTO.names && typeof AUTO.names[n] === 'string') return AUTO.names[n];
@@ -304,6 +321,7 @@
     function clock(t) { return new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
     function str(s, i) { return typeof s[i] === 'string' ? s[i] : ''; }
     function tagsOf(s) { return Array.isArray(s[5]) ? s[5].filter(function (x) { return typeof x === 'string'; }) : []; }
+    function isLive(s) { return tagsOf(s).indexOf('Live') !== -1; }
     function showsOf(n) {
       var l = EPG && Array.isArray(EPG[n]) ? EPG[n] : [];
       return l.filter(function (s) {
@@ -355,16 +373,16 @@
       b.dataset.w = Math.max(px(to) - px(from) - 3, 4);
       b.style.left = b.dataset.x + 'px';
       b.style.width = b.dataset.w + 'px';
-      var t = el('span', 't');
-      if (s) {
-        var tags = tagsOf(s);
-        var flag = tags.indexOf('Live') !== -1 ? 'LIVE' : tags.indexOf('New') !== -1 ? 'NEW' : '';
-        if (flag) t.appendChild(el('span', 'tg-mark', flag));
-      }
+      var t = el('span', 't'), live = !!s && isLive(s);
+      if (live) {
+        b.classList.add('live');
+        t.appendChild(el('span', 'tg-live', 'LIVE'));
+      } else if (s && tagsOf(s).indexOf('New') !== -1) t.appendChild(el('span', 'tg-new', 'NEW'));
       t.appendChild(document.createTextNode(s ? s[2] : 'No information'));
       b.appendChild(t);
       if (s) b.appendChild(el('span', 'w', clock(s[0]) + ' – ' + clock(s[1])));
-      b.setAttribute('aria-label', niceName(n) + ': ' + (s ? s[2] + ', ' + clock(s[0]) + ' to ' + clock(s[1]) : 'no information'));
+      b.setAttribute('aria-label', niceName(n) + ': ' + (s ? (live ? 'live, ' : '') + s[2] + ', ' + clock(s[0]) + ' to ' + clock(s[1])
+        : 'no information'));
       return b;
     }
 
@@ -412,7 +430,7 @@
         : 'No information'));
       bar = null;
       if (s && s[0] <= t && t < s[1]) {
-        var b = el('div', 'tg-bar');
+        var b = el('div', 'tg-bar' + (isLive(s) ? ' live' : ''));
         bar = el('span');
         b.appendChild(bar);
         text.appendChild(b);
@@ -450,17 +468,38 @@
     // ---- what changes as time passes: the clock, the now line, what's on
     function tick() {
       var t = nowSec();
+      if (CHANNELS.length && t >= T0 + 1800) {       // a new half hour: the time line moves along
+        render();
+        return;
+      }
       clockBtn.textContent = clock(t);
       nowLine.hidden = t < T0 || t > T1;
       nowLine.style.left = 'calc(var(--chw) + ' + px(t) + 'px)';
       list.querySelectorAll('.tg-cell:not(.none)').forEach(function (b) {
         var on = +b.dataset.s <= t && t < +b.dataset.e, from = +b.dataset.from, to = +b.dataset.to;
         b.classList.toggle('now', on);
+        b.classList.toggle('live-now', on && b.classList.contains('live'));     // live right now: red
         b.classList.toggle('past', +b.dataset.e <= t);
         b.style.backgroundImage = on && to > from ? 'linear-gradient(90deg, rgba(255, 255, 255, 0.07) ' +
           Math.round(Math.max(0, Math.min(1, (t - from) / (to - from))) * 100) + '%, transparent 0)' : '';
       });
       moveBar();
+      placeBack();
+    }
+
+    // ---- back to now: a button next to the time line (end of the clock cell) once now is out of sight
+    function nowX() { return Math.max(0, px(Math.floor(nowSec() / 1800) * 1800)); }
+    function placeBack() {
+      var l = grid.scrollLeft, away = px(nowSec()) < l && l - nowX() > 10 * PPM;
+      if (backBtn.hidden === away) {
+        backBtn.hidden = !away;
+        grid.classList.toggle('away', away);
+      }
+    }
+    function backToNow() {
+      var x = nowX();
+      if (calm || !grid.scrollTo) grid.scrollLeft = x;
+      else grid.scrollTo({ left: x, behavior: 'smooth' });
     }
 
     // a show that started off to the left keeps its title in view (the block's left part is under the channel column)
@@ -475,6 +514,7 @@
           b._pad = pad;
         }
       });
+      placeBack();
     }
     grid.addEventListener('scroll', function () {
       if (!pinQueued) {
@@ -663,7 +703,8 @@
     window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && auto) stopAuto(); });
     window.addEventListener('blur', function () { if (auto) stopAuto(); });
 
-    clockBtn.addEventListener('click', function () { grid.scrollLeft = Math.max(0, px(Math.floor(nowSec() / 1800) * 1800)); });
+    backBtn.addEventListener('click', backToNow);
+    clockBtn.addEventListener('click', backToNow);
     if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (CHANNELS.length) render(); });
 
     function getJSON(url) {
