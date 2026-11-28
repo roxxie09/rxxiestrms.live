@@ -98,11 +98,13 @@
   .tg-back:focus-visible { background: pink; border-color: pink; color: #121212; outline: none; opacity: 1; }
   @media (hover: hover) { .tg-back:hover { background: pink; border-color: pink; color: #121212; opacity: 1; } }   /* no stuck hover after a tap */
   .tg-back svg { flex: 0 0 auto; }
+  .tg-tick.day { color: pink; font-weight: 600; }
   .tg-tick { position: absolute; top: 0; bottom: 0; padding: 8px 8px; font-size: 0.8rem; color: #9a9a9a; white-space: nowrap;
     border-left: 1px solid rgba(255, 255, 255, 0.12); }
   .tg-rows { list-style: none; margin: 0; padding: 0; }
   .tg-row { display: flex; height: var(--row); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
   .tg-row[hidden] { display: none; }
+  .tg-row { content-visibility: auto; }      /* rows out of sight aren't drawn: a week of shows stays smooth */
   a.ch { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--chw); width: var(--chw); display: flex; align-items: center; gap: 12px;
     padding: 4px 12px; background: #161616; color: #fff; text-decoration: none; border-right: 1px solid rgba(255, 255, 255, 0.08);
     transition: background 0.15s; }
@@ -252,6 +254,11 @@
     var search = document.getElementById('hubSearch');
     var AUTO = null;   // logos.json from the EPG logo dashboard (null if it isn't set up here)
     var EPG = {};      // epg.json: per channel, [start, stop, title, sub-title, description, tags] for each show
+    var LATER = null;  // epg-later.json, the rest of the week (loaded once it's needed): {epg, v}
+    var laterMeta = null, laterReq = null;   // epg.json's "later": {from, v}; the request for it while it loads
+    var SH = {};       // both together: per channel, its good shows in order
+    var ROWS = [];     // the rows, in order
+    var R = 0;         // the guide is built up to this time, and further as it's scrolled to (a week is a lot of boxes)
     var CHANNELS = []; // the channels shown, in order
     var T0 = 0, T1 = 0, PPM = 6;   // the time line: where it starts and ends, and pixels per minute
     var sel = null;    // the selected show: {name, start}; start null = a "No information" block
@@ -319,21 +326,50 @@
 
     // ---- shows
     function nowSec() { return Date.now() / 1000; }
-    function clock(t) { return new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+    // times as the visitor writes them; worked out once each (a week of shows needs a lot of them)
+    var fmtTime = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit' });
+    var fmtDay = new Intl.DateTimeFormat([], { weekday: 'short' });
+    var clocks = {};
+    function clock(t) {
+      t = Math.floor(t);
+      if (!(t in clocks)) clocks[t] = fmtTime.format(new Date(t * 1000));
+      return clocks[t];
+    }
     function str(s, i) { return typeof s[i] === 'string' ? s[i] : ''; }
     function tagsOf(s) { return Array.isArray(s[5]) ? s[5].filter(function (x) { return typeof x === 'string'; }) : []; }
     function isLive(s) { return tagsOf(s).indexOf('Live') !== -1; }
-    function showsOf(n) {
-      var l = EPG && Array.isArray(EPG[n]) ? EPG[n] : [];
-      return l.filter(function (s) {
-        return Array.isArray(s) && typeof s[0] === 'number' && typeof s[1] === 'number' && s[1] > s[0] && typeof s[2] === 'string';
-      }).sort(function (a, b) { return a[0] - b[0]; });
+    function goodShow(s) {
+      return Array.isArray(s) && typeof s[0] === 'number' && typeof s[1] === 'number' && s[1] > s[0] && typeof s[2] === 'string';
     }
+    function mergeShows() {      // epg.json, then epg-later.json from where epg.json stops
+      var from = laterMeta ? laterMeta.from : Infinity, later = LATER ? LATER.epg : {};
+      SH = {};
+      Object.keys(EPG).concat(Object.keys(later)).forEach(function (n) {
+        if (SH[n]) return;
+        var a = Array.isArray(EPG[n]) ? EPG[n].filter(goodShow) : [];
+        var b = Array.isArray(later[n]) ? later[n].filter(function (s) { return goodShow(s) && s[0] >= from; }) : [];
+        SH[n] = a.concat(b).sort(function (x, y) { return x[0] - y[0]; });
+      });
+    }
+    function showsOf(n) { return SH[n] || []; }
     function findShow(n, start) {
       if (start === null) return null;
       var l = showsOf(n);
       for (var i = 0; i < l.length; i++) if (l[i][0] === start) return l[i];
       return null;
+    }
+    // when, with the day for shows that aren't today: 'Tue 8:00 PM'
+    var day0 = 0, day1 = 0;          // today, midnight to midnight
+    function when(t) {
+      var now = Date.now();
+      if (now < day0 * 1000 || now >= day1 * 1000) {
+        var d = new Date(now);
+        d.setHours(0, 0, 0, 0);
+        day0 = d.getTime() / 1000;
+        d.setDate(d.getDate() + 1);
+        day1 = d.getTime() / 1000;
+      }
+      return (t >= day0 && t < day1 ? '' : fmtDay.format(new Date(t * 1000)) + ' ') + clock(t);
     }
     function px(t) { return (t - T0) / 60 * PPM; }
 
@@ -342,9 +378,11 @@
       var t = nowSec();
       PPM = phone && phone.matches ? 3.6 : 6;
       T0 = Math.floor(t / 1800) * 1800;      // from this half hour: the show that's on is cut at the left edge, title in view
-      var end = T0 + 3 * 3600;
+      var end = T0 + 3 * 3600;      // as far as any channel's guide goes (each channel: 'No information' after its own ends)
       CHANNELS.forEach(function (n) { showsOf(n).forEach(function (s) { if (s[1] > end) end = s[1]; }); });
-      T1 = Math.ceil(Math.min(end, T0 + 13 * 3600) / 1800) * 1800;
+      if (laterMeta && !LATER) end = Math.min(end, Math.max(laterMeta.from, T0 + 3 * 3600));   // the rest isn't loaded yet
+      T1 = Math.ceil(Math.min(end, T0 + 8 * 86400) / 1800) * 1800;
+      R = Math.min(T1, Math.max(R, T0 + 18 * 3600));
     }
 
     function buildRuler() {
@@ -352,9 +390,8 @@
       ruler.textContent = '';
       ruler.style.width = w + 'px';
       for (var t = T0; t < T1; t += 1800) {
-        var d = new Date(t * 1000);
-        var tick = el('span', 'tg-tick', (d.getHours() === 0 && d.getMinutes() === 0 ?
-          d.toLocaleDateString([], { weekday: 'short' }) + ' ' : '') + clock(t));
+        var d = new Date(t * 1000), midnight = d.getHours() === 0 && d.getMinutes() === 0;
+        var tick = el('span', 'tg-tick' + (midnight ? ' day' : ''), (midnight ? fmtDay.format(d) + ' ' : '') + clock(t));
         tick.style.left = px(t) + 'px';
         ruler.appendChild(tick);
       }
@@ -366,14 +403,15 @@
       b.type = 'button';
       b.dataset.name = n;
       b.dataset.start = s ? String(s[0]) : '';
-      b.dataset.from = from;                    // where the block starts and ends on the time line
-      b.dataset.to = to;
-      b.dataset.s = s ? s[0] : from;            // when the show starts and ends
-      b.dataset.e = s ? s[1] : to;
-      b.dataset.x = px(from);
-      b.dataset.w = Math.max(px(to) - px(from) - 3, 4);
-      b.style.left = b.dataset.x + 'px';
-      b.style.width = b.dataset.w + 'px';
+      b._s = s;
+      b._from = from;                           // where the block starts and ends on the time line
+      b._to = to;
+      b._st = s ? s[0] : from;                  // when the show starts and ends
+      b._e = s ? s[1] : to;
+      b._x = px(from);
+      b._w = Math.max(px(to) - px(from) - 3, 4);
+      b.style.left = b._x + 'px';
+      b.style.width = b._w + 'px';
       var t = el('span', 't'), live = !!s && isLive(s);
       if (live) {
         b.classList.add('live');
@@ -382,25 +420,47 @@
       t.appendChild(document.createTextNode(s ? s[2] : 'No information'));
       b.appendChild(t);
       if (s) b.appendChild(el('span', 'w', clock(s[0]) + ' – ' + clock(s[1])));
-      b.setAttribute('aria-label', niceName(n) + ': ' + (s ? (live ? 'live, ' : '') + s[2] + ', ' + clock(s[0]) + ' to ' + clock(s[1])
+      b.setAttribute('aria-label', niceName(n) + ': ' + (s ? (live ? 'live, ' : '') + s[2] + ', ' + when(s[0]) + ' to ' + clock(s[1])
         : 'no information'));
       return b;
     }
 
-    function buildTrack(n) {
-      var track = el('div', 'tg-track');
-      track.style.width = px(T1) + 'px';
-      var at = T0;
-      showsOf(n).forEach(function (s) {
-        if (s[1] <= T0 || s[0] >= T1) return;
+    function addCell(li, s, from, to) {
+      var b = cell(li._n, s, from, to);
+      paint(b, nowSec());
+      if (s && s._hit === searchGen && searchGen) b.classList.add('hit');
+      li._track.appendChild(b);
+      li._cells.push(b);
+    }
+    // a row's boxes up to `upTo` (shows that start before it are drawn whole)
+    function extendRow(li, upTo) {
+      var l = showsOf(li._n), at = li._at, i = li._i, last = li._cells[li._cells.length - 1];
+      if (last && !last._s && last._to === at) {       // the 'No information' box at the end grows instead of getting a twin
+        at = last._from;
+        li._track.removeChild(last);
+        li._cells.pop();
+      }
+      while (i < l.length && l[i][0] < upTo) {
+        var s = l[i++];
+        if (s[1] <= at || s[0] >= T1) continue;
         var from = Math.max(s[0], at), to = Math.min(s[1], T1);
-        if (to <= from) return;
-        if (from - at >= 15 * 60) track.appendChild(cell(n, null, at, from));   // a gap in the listings
-        track.appendChild(cell(n, s, from, to));
+        if (to <= from) continue;
+        if (from - at >= 15 * 60) addCell(li, null, at, from);   // a gap in the listings
+        addCell(li, s, from, to);
         at = to;
-      });
-      if (at === T0 || T1 - at >= 15 * 60) track.appendChild(cell(n, null, at, T1));
-      return track;
+      }
+      if (upTo - at >= 15 * 60 || (at === T0 && upTo > T0)) {   // nothing more (yet): 'No information'
+        addCell(li, null, at, upTo);
+        at = upTo;
+      }
+      li._at = at;
+      li._i = i;
+    }
+    function growTo(t) {           // build every row further along the time line
+      t = Math.min(T1, t);
+      if (t <= R) return;
+      R = t;
+      ROWS.forEach(function (li) { extendRow(li, R); });
     }
 
     function makeRow(n) {
@@ -411,8 +471,25 @@
       a.dataset.name = n;
       a.setAttribute('aria-label', 'Watch ' + niceName(n));
       a.append(makeIcon(n), el('span', 'ch-name', niceName(n)));
-      li.append(a, buildTrack(n));
+      var track = el('div', 'tg-track');
+      track.style.width = px(T1) + 'px';
+      li.append(a, track);
+      li._n = n;
+      li._track = track;
+      li._cells = [];
+      li._at = T0;
+      li._i = 0;
+      li._p = 0;
+      extendRow(li, R);
       return li;
+    }
+    function cellAt(li, x) {       // the box under x on the time line (binary search: rows can hold a week of shows)
+      var c = li._cells, lo = 0, hi = c.length - 1, k = -1;
+      while (lo <= hi) {
+        var m = (lo + hi) >> 1;
+        if (c[m]._x <= x) { k = m; lo = m + 1; } else hi = m - 1;
+      }
+      return k === -1 ? null : c[k];
     }
 
     // ---- the panel on top: the selected show (or the one under the mouse)
@@ -427,7 +504,7 @@
       var text = el('div', 'tg-text');
       text.appendChild(el('div', 'tg-title', s ? s[2] : niceName(n)));
       if (s && str(s, 3)) text.appendChild(el('div', 'tg-sub', str(s, 3)));
-      text.appendChild(el('div', 'tg-meta', s ? clock(s[0]) + ' – ' + clock(s[1]) + ' · ' + Math.round((s[1] - s[0]) / 60) + ' min · ' + niceName(n)
+      text.appendChild(el('div', 'tg-meta', s ? when(s[0]) + ' – ' + clock(s[1]) + ' · ' + Math.round((s[1] - s[0]) / 60) + ' min · ' + niceName(n)
         : 'No information'));
       bar = null;
       if (s && s[0] <= t && t < s[1]) {
@@ -476,23 +553,34 @@
       clockBtn.textContent = clock(t);
       nowLine.hidden = t < T0 || t > T1;
       nowLine.style.left = 'calc(var(--chw) + ' + px(t) + 'px)';
-      list.querySelectorAll('.tg-cell:not(.none)').forEach(function (b) {
-        var on = +b.dataset.s <= t && t < +b.dataset.e, from = +b.dataset.from, to = +b.dataset.to;
-        b.classList.toggle('now', on);
-        b.classList.toggle('live-now', on && b.classList.contains('live'));     // live right now: red
-        b.classList.toggle('past', +b.dataset.e <= t);
-        b.style.backgroundImage = on && to > from ? 'linear-gradient(90deg, rgba(255, 255, 255, 0.07) ' +
-          Math.round(Math.max(0, Math.min(1, (t - from) / (to - from))) * 100) + '%, transparent 0)' : '';
+      ROWS.forEach(function (li) {      // boxes before li._p are all over; the ones from there to now change
+        var c = li._cells, k = li._p;
+        while (k < c.length && c[k]._e <= t) paint(c[k++], t);
+        li._p = k;
+        for (var j = k; j < c.length && c[j]._from <= t; j++) paint(c[j], t);
       });
       moveBar();
       placeBack();
+    }
+    function paint(b, t) {
+      if (!b._s) return;
+      var on = b._s[0] <= t && t < b._s[1], from = b._from, to = b._to;
+      b.classList.toggle('now', on);
+      b.classList.toggle('live-now', on && b.classList.contains('live'));     // live right now: red
+      b.classList.toggle('past', b._s[1] <= t);
+      if (on || b._bg) {             // how far along: only on what's on now
+        b.style.backgroundImage = on && to > from ? 'linear-gradient(90deg, rgba(255, 255, 255, 0.07) ' +
+          Math.round(Math.max(0, Math.min(1, (t - from) / (to - from))) * 100) + '%, transparent 0)' : '';
+        b._bg = on;
+      }
     }
 
     // ---- back to now: a button next to the time line (end of the clock cell), bright once now is out of sight
     function nowX() { return Math.max(0, px(Math.floor(nowSec() / 1800) * 1800)); }
     function placeBack() {
-      var l = grid.scrollLeft, away = px(nowSec()) < l && l - nowX() > 10 * PPM;
+      var l = grid.scrollLeft, x = px(nowSec()), away = x < l && l - nowX() > 10 * PPM;
       backBtn.classList.toggle('at-now', !away);
+      nowLine.style.visibility = x < l ? 'hidden' : '';      // not over the logos once it's scrolled behind them
     }
     function backToNow() {
       var x = nowX();
@@ -502,17 +590,33 @@
 
     // a show that started off to the left keeps its title in view (the block's left part is under the channel column)
     var pinQueued = false;
+    var pinned = [];
     function pinTitles() {
       pinQueued = false;
-      var x = grid.scrollLeft;
-      list.querySelectorAll('.tg-cell').forEach(function (b) {
-        var left = +b.dataset.x, w = +b.dataset.w, pad = left < x && left + w > x + 60 ? x - left : 0;
-        if ((b._pad || 0) !== pad) {
-          b.style.paddingLeft = pad ? (pad + 10) + 'px' : '';
+      var x = grid.scrollLeft, now = [];
+      ROWS.forEach(function (li) {     // per row, only the box cut by the left edge
+        if (li.hidden) return;
+        var b = cellAt(li, x);
+        if (b && b._x < x && b._x + b._w > x + 60) now.push(b);
+      });
+      pinned.forEach(function (b) {
+        if (now.indexOf(b) === -1 && b._pad) {
+          b.style.paddingLeft = '';
+          b._pad = 0;
+        }
+      });
+      now.forEach(function (b) {
+        var pad = x - b._x;
+        if (b._pad !== pad) {
+          b.style.paddingLeft = (pad + 10) + 'px';
           b._pad = pad;
         }
       });
+      pinned = now;
       placeBack();
+      var right = x + grid.clientWidth;
+      if (right + grid.clientWidth > px(R)) growTo(Math.max(R, T0 + right / PPM * 60) + 12 * 3600);   // build ahead of where it's going
+      if (laterMeta && !LATER && right + Math.max(grid.clientWidth, 6 * 60 * PPM) > px(T1)) wantLater();
     }
     grid.addEventListener('scroll', function () {
       if (!pinQueued) {
@@ -548,29 +652,31 @@
       if (!s._w) s._w = wordsOf([s[2], str(s, 3), tagsOf(s).join(' '), str(s, 4)].join(' '));
       return s._w;
     }
-    var lastQuery = '';
+    var lastQuery = '', searchGen = 0;
     function applySearch() {
       var q = search.value.trim(), typed = wordsOf(q), rows = 0, first = null, t = nowSec();
-      list.querySelectorAll('li.tg-row').forEach(function (li) {
-        var n = li.dataset.name;
+      searchGen++;
+      if (q && laterMeta && !LATER) wantLater();         // shows later in the week count too
+      ROWS.forEach(function (li) {
+        var n = li._n;
         var byName = !q || (niceName(n) + ' ' + n).toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
           (typed.length && typedMatch(typed, wordsOf(niceName(n) + ' ' + n)));
         var shows = 0;
-        li.querySelectorAll('.tg-cell:not(.none)').forEach(function (b) {
-          var s = q && typed.length ? findShow(n, +b.dataset.start) : null;
-          var hit = !!s && s[1] > t && typedMatch(typed, showWords(s));
-          b.classList.toggle('hit', hit);
-          if (hit) {
+        if (q && typed.length) showsOf(n).forEach(function (s) {
+          if (s[1] > t && s[0] < T1 && typedMatch(typed, showWords(s))) {
+            s._hit = searchGen;
             shows++;
             if (first === null || s[0] < first) first = s[0];
           }
         });
+        li._cells.forEach(function (b) { b.classList.toggle('hit', !!b._s && b._s._hit === searchGen); });
         li.hidden = !(byName || shows);
         li.classList.toggle('byshow', !byName && shows > 0);
         if (!li.hidden) rows++;
       });
       if (list.children.length) msg.textContent = rows ? '' : 'No channels or shows match "' + q + '".';
       if (q !== lastQuery && first !== null) {     // bring the first show found into view
+        growTo(first + 6 * 3600);
         var x = px(Math.max(first, T0)), w = grid.clientWidth - inner.querySelector('.tg-corner').offsetWidth;
         if (x < grid.scrollLeft || x > grid.scrollLeft + w - 60) grid.scrollLeft = Math.max(0, x - 20);
       }
@@ -579,10 +685,16 @@
 
     function render() {
       var first = !list.children.length, x = grid.scrollLeft, y = grid.scrollTop, oldT0 = T0;
+      clocks = {};
       setRange();
       buildRuler();
       list.textContent = '';
-      CHANNELS.forEach(function (n) { list.appendChild(makeRow(n)); });
+      pinned = [];
+      ROWS = CHANNELS.map(function (n) {
+        var li = makeRow(n);
+        list.appendChild(li);
+        return li;
+      });
       grid.hidden = !CHANNELS.length;
       tick();
       applySearch();
@@ -594,8 +706,10 @@
       pinTitles();
       var b = null;           // keep the selection; to start with, what's on the first channel
       if (sel) {
-        list.querySelectorAll('.tg-cell').forEach(function (c) {
-          if (!b && c.dataset.name === sel.name && (sel.start === null ? !c.dataset.start : +c.dataset.start === sel.start)) b = c;
+        ROWS.forEach(function (li) {
+          if (li._n === sel.name) li._cells.forEach(function (c) {
+            if (!b && (sel.start === null ? !c._s : c._s && c._s[0] === sel.start)) b = c;
+          });
         });
       }
       if (!b) b = list.querySelector('li.tg-row:not([hidden]) .tg-cell.now');
@@ -607,7 +721,7 @@
     list.addEventListener('click', function (e) {
       var b = e.target.closest('.tg-cell');
       if (!b) return;
-      var t = nowSec(), on = +b.dataset.s <= t && t < +b.dataset.e;
+      var t = nowSec(), on = b._st <= t && t < b._e;
       if ((canHover && on) || b.classList.contains('sel')) {      // what's on now, or a second tap: watch
         location.href = '/247/' + b.dataset.name;
         return;
@@ -705,13 +819,32 @@
     clockBtn.addEventListener('click', backToNow);
     if (phone && phone.addEventListener) phone.addEventListener('change', function () { if (CHANNELS.length) render(); });
 
-    function getJSON(url) {
-      return fetch(url, { cache: 'no-store' })
+    function getJSON(url, mode) {     // 'no-cache': asks again each time, but gets 'not changed' when it hasn't
+      return fetch(url, { cache: mode || 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; });
     }
     function useEpg(j) {
       EPG = j && typeof j === 'object' && j.epg && typeof j.epg === 'object' ? j.epg : {};
+      var l = j && j.later;
+      laterMeta = l && typeof l === 'object' && typeof l.from === 'number' && typeof l.v === 'string' ? { from: l.from, v: l.v } : null;
+      if (!laterMeta) LATER = null;
+      else if (LATER && LATER.v !== laterMeta.v) wantLater();       // it changed: the new one replaces it once it's here
+      mergeShows();
+    }
+    // epg-later.json: the rest of the week, only once it's needed (scrolled near the end, or a search)
+    var laterFailed = 0;
+    function wantLater() {
+      if (!laterMeta || laterReq || (LATER && LATER.v === laterMeta.v) || Date.now() - laterFailed < 60000) return;
+      var v = laterMeta.v;
+      laterReq = getJSON('/imgs/channels/auto/epg-later.json?v=' + encodeURIComponent(v), 'default').then(function (j) {
+        laterReq = null;
+        if (!j || typeof j.epg !== 'object' || !j.epg) laterFailed = Date.now();       // try again in a minute
+        if (!j || typeof j.epg !== 'object' || !j.epg || !laterMeta || laterMeta.v !== v) return;
+        LATER = { epg: j.epg, v: v };
+        mergeShows();
+        if (CHANNELS.length) render();
+      });
     }
 
     // Logos, names and listings published by the EPG logo dashboard (fine if they're missing)
@@ -745,6 +878,7 @@
         setInterval(tick, 30 * 1000);
         setInterval(function () { getJSON('/imgs/channels/auto/epg.json').then(function (j) { if (j) { useEpg(j); render(); } }); },
           10 * 60 * 1000);
+        if (search.value.trim()) applySearch();
       })
       .catch(function () {
         msg.textContent = "Couldn't load the channel list. Try refreshing the page.";
