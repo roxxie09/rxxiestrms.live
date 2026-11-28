@@ -38,6 +38,14 @@
   .hub-head h1 { margin: 0; font-family: 'Kanit', sans-serif; font-size: 1.7rem; color: pink; }
   #hubSearch { max-width: 260px; }
   .hub-msg { color: #9a9a9a; padding: 18px 4px; margin: 0; }
+  /* groups (set in the EPG dashboard): one tap shows just that group */
+  .tg-groups { display: flex; gap: 6px; overflow-x: auto; margin: -2px 0 12px; padding-bottom: 2px; scrollbar-width: none; }
+  .tg-groups[hidden] { display: none; }
+  .tg-groups::-webkit-scrollbar { display: none; }
+  .tg-gchip { flex: 0 0 auto; padding: 4px 12px; border-radius: 999px; border: 1px solid #333; background: #1a1a1a; color: #ccc;
+    font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
+  .tg-gchip:hover { border-color: pink; color: #fff; }
+  .tg-gchip[aria-pressed="true"] { background: pink; border-color: pink; color: #121212; font-weight: 600; }
   .hub-msg:empty { display: none; }
 
   .tg-info, .tg-info *, .tg, .tg * { box-sizing: border-box; }
@@ -204,6 +212,7 @@
 <h1>24/7 Channels</h1>
 <input aria-label="Search channels and shows" autocomplete="off" class="form-control" id="hubSearch" placeholder="Search channels and shows" type="search"/>
 </div>
+<div aria-label="Groups" class="tg-groups" hidden id="tgGroups" role="toolbar"></div>
 <section aria-live="polite" class="tg-info" hidden id="tgInfo"></section>
 <div class="tg" hidden id="tg">
 <div class="tg-inner" id="tgInner">
@@ -252,6 +261,9 @@
     var info = document.getElementById('tgInfo');
     var msg = document.getElementById('hubMsg');
     var search = document.getElementById('hubSearch');
+    var groupBar = document.getElementById('tgGroups');
+    var GROUP = '';    // the group picked ('' = all)
+    try { GROUP = localStorage.getItem('hubGroup') || ''; } catch (e) { GROUP = ''; }
     var AUTO = null;   // logos.json from the EPG logo dashboard (null if it isn't set up here)
     var EPG = {};      // epg.json: per channel, [start, stop, title, sub-title, description, tags] for each show
     var LATER = null;  // epg-later.json, the rest of the week (loaded once it's needed): {epg, v}
@@ -652,17 +664,49 @@
       if (!s._w) s._w = wordsOf([s[2], str(s, 3), tagsOf(s).join(' '), str(s, 4)].join(' '));
       return s._w;
     }
+    // ---- groups from the dashboard: a row of chips; one shows just its channels (with the search, too)
+    function groupOf(n) { return AUTO && AUTO.groups && typeof AUTO.groups[n] === 'string' ? AUTO.groups[n] : ''; }
+    function buildGroups() {
+      var have = {};
+      CHANNELS.forEach(function (n) { var g = groupOf(n); if (g) have[g] = (have[g] || 0) + 1; });
+      var names = Object.keys(have).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+      if (GROUP && !have[GROUP]) GROUP = '';
+      groupBar.textContent = '';
+      groupBar.hidden = !names.length;
+      [''].concat(names).forEach(function (g) {
+        var b = el('button', 'tg-gchip', g || 'All');
+        b.type = 'button';
+        b.setAttribute('aria-pressed', g === GROUP ? 'true' : 'false');
+        b.addEventListener('click', function () {
+          GROUP = g;
+          try { localStorage.setItem('hubGroup', g); } catch (e) { /* private mode: fine */ }
+          groupBar.querySelectorAll('.tg-gchip').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+          applySearch();
+          pinTitles();
+          keepSelectionInView();
+        });
+        groupBar.appendChild(b);
+      });
+    }
+    function keepSelectionInView() {      // the panel on top follows: a show from a channel still listed
+      var li = sel ? ROWS.filter(function (r) { return r._n === sel.name; })[0] : null;
+      if (li && !li.hidden) return;
+      var b = list.querySelector('li.tg-row:not([hidden]) .tg-cell.now');
+      shown = null;
+      if (b) select(b);
+      else info.hidden = true;
+    }
     var lastQuery = '', searchGen = 0;
     function applySearch() {
       var q = search.value.trim(), typed = wordsOf(q), rows = 0, first = null, t = nowSec();
       searchGen++;
       if (q && laterMeta && !LATER) wantLater();         // shows later in the week count too
       ROWS.forEach(function (li) {
-        var n = li._n;
+        var n = li._n, inGroup = !GROUP || groupOf(n) === GROUP;
         var byName = !q || (niceName(n) + ' ' + n).toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
           (typed.length && typedMatch(typed, wordsOf(niceName(n) + ' ' + n)));
         var shows = 0;
-        if (q && typed.length) showsOf(n).forEach(function (s) {
+        if (inGroup && q && typed.length) showsOf(n).forEach(function (s) {
           if (s[1] > t && s[0] < T1 && typedMatch(typed, showWords(s))) {
             s._hit = searchGen;
             shows++;
@@ -670,11 +714,12 @@
           }
         });
         li._cells.forEach(function (b) { b.classList.toggle('hit', !!b._s && b._s._hit === searchGen); });
-        li.hidden = !(byName || shows);
+        li.hidden = !inGroup || !(byName || shows);
         li.classList.toggle('byshow', !byName && shows > 0);
         if (!li.hidden) rows++;
       });
-      if (list.children.length) msg.textContent = rows ? '' : 'No channels or shows match "' + q + '".';
+      if (list.children.length) msg.textContent = rows ? '' : q ? 'No channels or shows match "' + q + '"' + (GROUP ? ' in ' + GROUP : '') + '.'
+        : 'No channels in ' + GROUP + '.';
       if (q !== lastQuery && first !== null) {     // bring the first show found into view
         growTo(first + 6 * 3600);
         var x = px(Math.max(first, T0)), w = grid.clientWidth - inner.querySelector('.tg-corner').offsetWidth;
@@ -690,6 +735,7 @@
       buildRuler();
       list.textContent = '';
       pinned = [];
+      buildGroups();
       ROWS = CHANNELS.map(function (n) {
         var li = makeRow(n);
         list.appendChild(li);
@@ -712,6 +758,7 @@
           });
         });
       }
+      if (b && b.closest('li.tg-row').hidden) b = null;      // its channel isn't in the group picked
       if (!b) b = list.querySelector('li.tg-row:not([hidden]) .tg-cell.now');
       shown = null;
       if (b) select(b);
