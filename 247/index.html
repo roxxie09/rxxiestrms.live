@@ -49,8 +49,8 @@
   .hub-msg:empty { display: none; }
 
   .tg-info, .tg-info *, .tg, .tg * { box-sizing: border-box; }
-  /* what's selected, on top */
-  .tg-info { display: flex; gap: 16px; align-items: flex-start; min-height: 136px; padding: 14px 16px; margin-bottom: 10px;
+  /* what's selected, on top: always the same height (long titles get a '…' and slide along), so nothing under it moves */
+  .tg-info { display: flex; gap: 16px; align-items: flex-start; height: 200px; overflow: hidden; padding: 14px 16px; margin-bottom: 10px;
     border-radius: 10px; background: #161616; border: 1px solid rgba(255, 255, 255, 0.07); }
   .tg-info[hidden] { display: none; }
   .tg-pic { flex: 0 0 160px; }
@@ -59,14 +59,23 @@
   .tg-title { font-family: 'Kanit', sans-serif; font-size: 1.4rem; line-height: 1.2; color: #fff; }
   .tg-sub { color: #cfcfcf; margin-top: 2px; }
   .tg-meta { color: #9a9a9a; font-size: 0.9rem; margin-top: 4px; }
+  .tg-title, .tg-sub, .tg-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tg-bar { height: 3px; max-width: 260px; margin-top: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
   .tg-bar span { display: block; height: 100%; background: pink; }
   .tg-bar.live span { background: #e8344e; }
-  .tg-tags { margin-top: 7px; display: flex; gap: 6px; flex-wrap: wrap; }
-  .tg-tag { padding: 0 8px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; color: #9a9a9a; border: 1px solid rgba(255, 255, 255, 0.15); }
+  .tg-tags { margin-top: 7px; display: flex; gap: 6px; overflow: hidden; }
+  .tg-tag { flex: 0 0 auto; padding: 0 8px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; color: #9a9a9a; border: 1px solid rgba(255, 255, 255, 0.15); }
   .tg-tag.live { color: #ff6b7d; border-color: rgba(232, 52, 78, 0.6); }
   .tg-tag.new { color: #4da3ff; border-color: rgba(77, 163, 255, 0.5); }
   .tg-desc { color: #cfcfcf; font-size: 0.92rem; margin: 8px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .tg-desc[hidden] { display: none; }     /* (it gets the lines left in the panel) */
+  /* a name or title too long for its line: '…', and it slides along to show the rest */
+  .mq { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .mq.mq-run { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); }
+  .mq.mq-run .mq-t { display: inline-block; animation: mq-slide var(--mqt, 3s) linear forwards; }
+  @keyframes mq-slide { from { transform: translateX(0); } to { transform: translateX(var(--mqd, 0)); } }
+  @media (prefers-reduced-motion: reduce) { .mq.mq-run .mq-t { animation: none; } }
   .ch-link {
     flex: 0 0 auto;
     padding: 6px 14px;
@@ -155,13 +164,14 @@
     .hub { margin-top: 16px; --chw: 100px; --row: 60px; }
     .hub-head { flex-direction: column; align-items: stretch; }
     #hubSearch { max-width: none; }
-    .tg-info { gap: 8px 12px; min-height: 0; padding: 12px; flex-wrap: wrap; }
-    .tg-pic { flex-basis: 88px; }
-    .tg-text { flex: 1 1 calc(100% - 100px); }
+    .tg-info { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; height: 186px;
+      padding: 12px; }      /* the logo with Watch under it, the text beside them */
+    .tg-pic { grid-column: 1; grid-row: 1; }
+    .tg-text { grid-column: 2; grid-row: 1 / span 2; }
     .tg-pic .ch-icon { width: 88px; height: 50px; flex-basis: 88px; padding: 3px 4px; }
     .tg-title { font-size: 1.15rem; }
     .tg-desc { -webkit-line-clamp: 2; font-size: 0.85rem; }
-    .tg-info .ch-link { order: 3; margin-left: auto; }
+    .tg-info .ch-link { grid-column: 1; grid-row: 2; align-self: start; padding: 6px 0; text-align: center; }
     .tg { height: 62vh; }
     .tg-back { right: 4px; width: 24px; padding: 0; justify-content: center; }     /* just the arrow in the corner */
     .tg-back-t { display: none; }
@@ -333,6 +343,90 @@
       return img;
     }
 
+    // ---- a name or title too long for its line: it shows a '…', and slides along to show the rest
+    // (a channel's name while the mouse is on it; the titles in the panel on top by themselves, again and again)
+    var MQ_PX = 45;                   // how fast it slides: pixels a second
+    function mqLine(cls, text) {      // a line whose text can slide
+      var box = el('div', cls + ' mq');
+      box.appendChild(el('span', 'mq-t', text));
+      return box;
+    }
+    function mqLong(box) { return box.scrollWidth - box.clientWidth > 1; }
+    function mqOnce(box, done) {      // slides to the end, stays there a moment, then it's back at the start with its '…'
+      var d = box.scrollWidth - box.clientWidth, t = box.firstChild;
+      if (d <= 1 || !t || calm) { if (done) done(false); return; }
+      box.style.setProperty('--mqd', -(d + 4) + 'px');
+      box.style.setProperty('--mqt', Math.max(1, (d + 4) / MQ_PX).toFixed(2) + 's');
+      box.classList.remove('mq-run');
+      void box.offsetWidth;           // (starts again from the beginning)
+      box.classList.add('mq-run');
+      t.onanimationend = function () {
+        t.onanimationend = null;
+        box._mqT = setTimeout(function () {
+          box.classList.remove('mq-run');
+          if (done) done(true);
+        }, 1200);
+      };
+    }
+    function mqStop(box) {
+      if (!box) return;
+      box._mqOn = false;
+      clearTimeout(box._mqT);
+      if (box.firstChild) box.firstChild.onanimationend = null;
+      box.classList.remove('mq-run');
+    }
+    function mqHover(box) {           // while the mouse (or the keyboard) is on it: after a moment, then again and again
+      if (!box || box._mqOn) return;
+      if (calm) { if (mqLong(box)) box.title = box.textContent; return; }
+      box._mqOn = true;
+      box._mqT = setTimeout(function step() {
+        if (!box._mqOn) return;
+        mqOnce(box, function (ran) { if (ran && box._mqOn) box._mqT = setTimeout(step, 900); });
+      }, 350);
+    }
+    var topT = 0, topGen = 0;
+    function topSlide() {             // the panel on top: its long lines take turns, by themselves, again and again
+      var gen = ++topGen, k = 0;
+      clearTimeout(topT);
+      info.querySelectorAll('.mq').forEach(mqStop);
+      var lines = Array.prototype.filter.call(info.querySelectorAll('.tg-title.mq, .tg-sub.mq'), mqLong);
+      lines.forEach(function (x) { if (calm) x.title = x.textContent; });
+      if (!lines.length || calm) return;
+      function run() {
+        if (gen !== topGen) return;
+        mqOnce(lines[k], function (ran) {
+          if (!ran || gen !== topGen) return;
+          k = (k + 1) % lines.length;
+          topT = setTimeout(run, k ? 700 : 2500);
+        });
+      }
+      topT = setTimeout(run, 1500);
+    }
+    function fitDesc() {              // what's in the panel fits its height: whole tags only, and the description gets the lines left
+      var tags = info.querySelector('.tg-tags');
+      if (tags && !info.hidden) {
+        var right = tags.getBoundingClientRect().right + 0.5;
+        var cut = false;
+        Array.prototype.forEach.call(tags.children, function (t) { t.hidden = false; });
+        Array.prototype.forEach.call(tags.children, function (t) { cut = cut || t.getBoundingClientRect().right > right; t.hidden = cut; });
+      }
+      var d = info.querySelector('.tg-desc');
+      if (!d || info.hidden) return;
+      d.hidden = false;
+      d.style.webkitLineClamp = '';
+      var cs = getComputedStyle(info), r = info.getBoundingClientRect(), top = d.getBoundingClientRect().top;
+      var bottom = r.bottom - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth);
+      var lh = parseFloat(getComputedStyle(d).lineHeight) || 20, n = Math.floor((bottom - top) / lh + 0.05);
+      if (n < 1) d.hidden = true;
+      else d.style.webkitLineClamp = String(n);
+    }
+    var fitQueued = false;
+    window.addEventListener('resize', function () {
+      if (fitQueued) return;
+      fitQueued = true;
+      requestAnimationFrame(function () { fitQueued = false; fitDesc(); topSlide(); });
+    });
+
     // ---- shows
     function nowSec() { return Date.now() / 1000; }
     // times as the visitor writes them; worked out once each (a week of shows needs a lot of them)
@@ -479,7 +573,9 @@
       a.href = '/247/' + n;
       a.dataset.name = n;
       a.setAttribute('aria-label', 'Watch ' + niceName(n));
-      a.append(makeIcon(n), el('span', 'ch-name', niceName(n)));
+      var nm = el('span', 'ch-name mq');
+      nm.appendChild(el('span', 'mq-t', niceName(n)));
+      a.append(makeIcon(n), nm);
       var track = el('div', 'tg-track');
       track.style.width = px(T1) + 'px';
       li.append(a, track);
@@ -511,8 +607,8 @@
       var pic = el('div', 'tg-pic');
       pic.appendChild(makeIcon(n));
       var text = el('div', 'tg-text');
-      text.appendChild(el('div', 'tg-title', s ? s[2] : niceName(n)));
-      if (s && str(s, 3)) text.appendChild(el('div', 'tg-sub', str(s, 3)));
+      text.appendChild(mqLine('tg-title', s ? s[2] : niceName(n)));
+      if (s && str(s, 3)) text.appendChild(mqLine('tg-sub', str(s, 3)));
       text.appendChild(el('div', 'tg-meta', s ? when(s[0]) + ' – ' + clock(s[1]) + ' · ' + Math.round((s[1] - s[0]) / 60) + ' min · ' + niceName(n)
         : 'No information'));
       bar = null;
@@ -534,9 +630,12 @@
       if (s && str(s, 4)) text.appendChild(el('p', 'tg-desc', str(s, 4)));
       var go = el('a', 'ch-link', 'Watch ▸');
       go.href = '/247/' + n;
+      info.querySelectorAll('.mq').forEach(mqStop);
       info.textContent = '';
       info.append(pic, text, go);
       info.hidden = false;
+      fitDesc();
+      topSlide();
     }
     function moveBar() {
       if (!bar) return;
@@ -775,7 +874,22 @@
     list.addEventListener('focusin', function (e) {
       var b = e.target.closest('.tg-cell');
       if (b) showInfo(b.dataset.name, b.dataset.start ? +b.dataset.start : null);
+      var a = e.target.closest('a.ch');
+      if (a) mqHover(a.querySelector('.ch-name'));
     });
+    list.addEventListener('focusout', function (e) {
+      var a = e.target.closest('a.ch');
+      if (a && a !== hoverCh) mqStop(a.querySelector('.ch-name'));
+    });
+    var hoverCh = null;               // the channel whose name the mouse is on
+    function hoverName(a) {
+      if (a === hoverCh) return;
+      if (hoverCh && hoverCh !== document.activeElement) mqStop(hoverCh.querySelector('.ch-name'));
+      hoverCh = a;
+      if (a) mqHover(a.querySelector('.ch-name'));
+    }
+    list.addEventListener('mouseover', function (e) { hoverName(e.target.closest('a.ch')); });
+    list.addEventListener('mouseleave', function () { hoverName(null); });
     if (canHover) {
       list.addEventListener('mouseover', function (e) {
         var b = e.target.closest('.tg-cell');
@@ -907,6 +1021,8 @@
         });
       })
       .then(function (files) {
+        var pos = Object.create(null);
+        if (AUTO && Array.isArray(AUTO.order)) AUTO.order.forEach(function (n, i) { if (typeof n === 'string' && !(n in pos)) pos[n] = i; });
         CHANNELS = files
           .filter(function (f) { return f.type === 'file' && /\.html$/i.test(f.name); })
           .map(function (f) { return f.name.replace(/\.html$/i, ''); })
@@ -914,7 +1030,10 @@
             var hiddenInDashboard = AUTO && Array.isArray(AUTO.hidden) && AUTO.hidden.indexOf(n) !== -1;
             return /^[A-Za-z0-9-][A-Za-z0-9_-]*$/.test(n) && HIDE.indexOf(n) === -1 && !hiddenInDashboard;
           })
-          .sort(function (a, b) { return niceName(a).localeCompare(niceName(b)); });
+          .sort(function (a, b) {       // in the order set in the EPG dashboard (drag them there); any it doesn't have yet: after, by name
+            var pa = a in pos ? pos[a] : Infinity, pb = b in pos ? pos[b] : Infinity;
+            return pa !== pb ? (pa < pb ? -1 : 1) : niceName(a).localeCompare(niceName(b), undefined, { numeric: true });
+          });
         msg.textContent = CHANNELS.length ? '' : 'No channels yet.';
         render();
         setInterval(tick, 30 * 1000);
