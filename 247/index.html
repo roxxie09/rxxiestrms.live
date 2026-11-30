@@ -76,25 +76,6 @@
   .mq.mq-run .mq-t { display: inline-block; animation: mq-slide var(--mqt, 3s) linear forwards; }
   @keyframes mq-slide { from { transform: translateX(0); } to { transform: translateX(var(--mqd, 0)); } }
   @media (prefers-reduced-motion: reduce) { .mq.mq-run .mq-t { animation: none; } }
-  .ch-link {
-    flex: 0 0 auto;
-    padding: 6px 14px;
-    border-radius: 999px;
-    color: #4da3ff;
-    font-weight: 600;
-    background: rgba(77, 163, 255, 0.12);
-    border: 1px solid rgba(77, 163, 255, 0.5);
-    white-space: nowrap;
-    text-decoration: none;
-    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
-  }
-  .ch-link:hover, .ch-link:focus-visible {
-    color: #fff;
-    background: #2f80ff;
-    border-color: #2f80ff;
-    box-shadow: 0 0 0 3px rgba(47, 128, 255, 0.28);
-    outline: none;
-  }
 
   /* the grid: channels down the left, shows along the time line */
   .tg { position: relative; height: 70vh; min-height: 380px; overflow: auto; border-radius: 10px; background: #0f0f0f;
@@ -164,14 +145,11 @@
     .hub { margin-top: 16px; --chw: 100px; --row: 60px; }
     .hub-head { flex-direction: column; align-items: stretch; }
     #hubSearch { max-width: none; }
-    .tg-info { display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; height: 186px;
-      padding: 12px; }      /* the logo with Watch under it, the text beside them */
-    .tg-pic { grid-column: 1; grid-row: 1; }
-    .tg-text { grid-column: 2; grid-row: 1 / span 2; }
+    .tg-info { gap: 12px; height: 186px; padding: 12px; }
+    .tg-pic { flex-basis: 88px; }
     .tg-pic .ch-icon { width: 88px; height: 50px; flex-basis: 88px; padding: 3px 4px; }
     .tg-title { font-size: 1.15rem; }
     .tg-desc { -webkit-line-clamp: 2; font-size: 0.85rem; }
-    .tg-info .ch-link { grid-column: 1; grid-row: 2; align-self: start; padding: 6px 0; text-align: center; }
     .tg { height: 62vh; }
     .tg-back { right: 4px; width: 24px; padding: 0; justify-content: center; }     /* just the arrow in the corner */
     .tg-back-t { display: none; }
@@ -628,11 +606,9 @@
         text.appendChild(box);
       }
       if (s && str(s, 4)) text.appendChild(el('p', 'tg-desc', str(s, 4)));
-      var go = el('a', 'ch-link', 'Watch ▸');
-      go.href = '/247/' + n;
       info.querySelectorAll('.mq').forEach(mqStop);
       info.textContent = '';
-      info.append(pic, text, go);
+      info.append(pic, text);
       info.hidden = false;
       fitDesc();
       topSlide();
