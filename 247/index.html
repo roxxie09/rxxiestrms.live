@@ -75,7 +75,11 @@
     mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); }
   .mq.mq-run .mq-t { display: inline-block; animation: mq-slide var(--mqt, 3s) linear forwards; }
   @keyframes mq-slide { from { transform: translateX(0); } to { transform: translateX(var(--mqd, 0)); } }
-  @media (prefers-reduced-motion: reduce) { .mq.mq-run .mq-t { animation: none; } }
+  /* a description cut short: it scrolls up to show the rest */
+  .tg-desc.mqv-run { display: block; }
+  .tg-desc.mqv-run .mq-t { display: block; animation: mq-up var(--mqt, 6s) linear forwards; }
+  @keyframes mq-up { from { transform: translateY(0); } to { transform: translateY(var(--mqd, 0)); } }
+  @media (prefers-reduced-motion: reduce) { .mq.mq-run .mq-t, .tg-desc.mqv-run .mq-t { animation: none; } }
 
   /* the grid: channels down the left, shows along the time line */
   .tg { position: relative; height: 70vh; min-height: 380px; overflow: auto; border-radius: 10px; background: #0f0f0f;
@@ -352,6 +356,36 @@
       clearTimeout(box._mqT);
       if (box.firstChild) box.firstChild.onanimationend = null;
       box.classList.remove('mq-run');
+      if (box.classList.contains('mqv-run')) { box.classList.remove('mqv-run'); box.style.height = ''; }
+    }
+    function mqReady(box) {           // a line made ready to slide the first time it's wanted (the guide has a lot of boxes)
+      if (box && !box.classList.contains('mq')) {
+        var t = el('span', 'mq-t');
+        while (box.firstChild) t.appendChild(box.firstChild);
+        box.appendChild(t);
+        box.classList.add('mq');
+      }
+      return box;
+    }
+    var MQ_UP = 8;                    // how fast a description scrolls up: pixels a second (about a line every 3 seconds)
+    function descCut(d) { return !!d && !d.hidden && d.scrollHeight - d.clientHeight > 1; }
+    function mqDown(d, done) {        // a description cut short: it scrolls up to show the rest, stays a moment, then it's back at the top with its '…'
+      var t = d.firstChild, h = d.clientHeight, dist = d.scrollHeight - h;
+      if (dist <= 1 || !t || calm) { if (done) done(false); return; }
+      d.style.height = h + 'px';
+      d.style.setProperty('--mqd', -Math.ceil(dist + 2) + 'px');
+      d.style.setProperty('--mqt', Math.max(1.5, (dist + 2) / MQ_UP).toFixed(2) + 's');
+      d.classList.remove('mqv-run');
+      void d.offsetWidth;
+      d.classList.add('mqv-run');
+      t.onanimationend = function () {
+        t.onanimationend = null;
+        d._mqT = setTimeout(function () {
+          d.classList.remove('mqv-run');
+          d.style.height = '';
+          if (done) done(true);
+        }, 2000);
+      };
     }
     function mqHover(box) {           // while the mouse (or the keyboard) is on it: after a moment, then again and again
       if (!box || box._mqOn) return;
@@ -366,13 +400,15 @@
     function topSlide() {             // the panel on top: its long lines take turns, by themselves, again and again
       var gen = ++topGen, k = 0;
       clearTimeout(topT);
-      info.querySelectorAll('.mq').forEach(mqStop);
-      var lines = Array.prototype.filter.call(info.querySelectorAll('.tg-title.mq, .tg-sub.mq'), mqLong);
+      info.querySelectorAll('.mq, .tg-desc').forEach(mqStop);
+      var lines = Array.prototype.filter.call(info.querySelectorAll('.tg-title.mq, .tg-sub.mq, .tg-desc'), function (x) {
+        return x.classList.contains('tg-desc') ? descCut(x) : mqLong(x);
+      });
       lines.forEach(function (x) { if (calm) x.title = x.textContent; });
       if (!lines.length || calm) return;
       function run() {
         if (gen !== topGen) return;
-        mqOnce(lines[k], function (ran) {
+        (lines[k].classList.contains('tg-desc') ? mqDown : mqOnce)(lines[k], function (ran) {
           if (!ran || gen !== topGen) return;
           k = (k + 1) % lines.length;
           topT = setTimeout(run, k ? 700 : 2500);
@@ -605,8 +641,12 @@
         tags.forEach(function (x) { box.appendChild(el('span', 'tg-tag' + (x === 'Live' ? ' live' : x === 'New' ? ' new' : ''), x)); });
         text.appendChild(box);
       }
-      if (s && str(s, 4)) text.appendChild(el('p', 'tg-desc', str(s, 4)));
-      info.querySelectorAll('.mq').forEach(mqStop);
+      if (s && str(s, 4)) {
+        var desc = el('p', 'tg-desc');
+        desc.appendChild(el('span', 'mq-t', str(s, 4)));
+        text.appendChild(desc);
+      }
+      info.querySelectorAll('.mq, .tg-desc').forEach(mqStop);
       info.textContent = '';
       info.append(pic, text);
       info.hidden = false;
@@ -850,13 +890,22 @@
     list.addEventListener('focusin', function (e) {
       var b = e.target.closest('.tg-cell');
       if (b) showInfo(b.dataset.name, b.dataset.start ? +b.dataset.start : null);
+      if (b) mqHover(mqReady(b.querySelector('.t')));
       var a = e.target.closest('a.ch');
       if (a) mqHover(a.querySelector('.ch-name'));
     });
     list.addEventListener('focusout', function (e) {
-      var a = e.target.closest('a.ch');
+      var a = e.target.closest('a.ch'), b = e.target.closest('.tg-cell');
       if (a && a !== hoverCh) mqStop(a.querySelector('.ch-name'));
+      if (b && b !== hoverCell) mqStop(b.querySelector('.t'));
     });
+    var hoverCell = null;             // the box in the guide the mouse is on: its show's title slides if it's cut short
+    function hoverBox(b) {
+      if (b === hoverCell) return;
+      if (hoverCell && hoverCell !== document.activeElement) mqStop(hoverCell.querySelector('.t'));
+      hoverCell = b;
+      if (b) mqHover(mqReady(b.querySelector('.t')));
+    }
     var hoverCh = null;               // the channel whose name the mouse is on
     function hoverName(a) {
       if (a === hoverCh) return;
@@ -864,8 +913,8 @@
       hoverCh = a;
       if (a) mqHover(a.querySelector('.ch-name'));
     }
-    list.addEventListener('mouseover', function (e) { hoverName(e.target.closest('a.ch')); });
-    list.addEventListener('mouseleave', function () { hoverName(null); });
+    list.addEventListener('mouseover', function (e) { hoverName(e.target.closest('a.ch')); hoverBox(e.target.closest('.tg-cell')); });
+    list.addEventListener('mouseleave', function () { hoverName(null); hoverBox(null); });
     if (canHover) {
       list.addEventListener('mouseover', function (e) {
         var b = e.target.closest('.tg-cell');
