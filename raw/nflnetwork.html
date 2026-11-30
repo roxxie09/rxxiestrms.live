@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   TEST PAGE for the "Switch players" button. Not for real use.
-  Before uploading, fill in the two spots marked PASTE (search for "PASTE"):
+  Before uploading, fill in the two spots marked PASTE:
     1) CONFIG    - copy it from your real tsn.html
     2) startJW() - put your jwplayer("jwplayerDiv").setup({ ... }); from your JW page
   Delete this file when you're done testing.
@@ -83,6 +83,26 @@
     }
     #bar:hover { opacity: 1; }
     #bar .label { letter-spacing: 0.02em; }
+    
+    /* Stream Buttons */
+    .streambutton {
+      cursor: pointer;
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: inherit;
+      font-weight: 600;
+      color: #000;
+      background: #fff;
+      transition: background 0.2s;
+    }
+    .streambutton.active {
+      background: #7fd4ff;
+      color: #000;
+    }
+    .streambutton:active { transform: translateY(1px); }
+    .streambutton:focus-visible { outline: 2px solid #7fd4ff; outline-offset: 2px; }
+
     #reload-btn {
       cursor: pointer;
       border: 0;
@@ -144,7 +164,10 @@
 </head>
 <body>
   <div id="bar">
-    <button id="switch-back-btn" type="button" class="pl-off">Switch players</button>
+    <!-- Stream Selection Buttons -->
+    <button id="btn-stream-1" class="streambutton" type="button" onclick="selectStream(1)">Stream 1</button>
+    <button id="btn-stream-2" class="streambutton" type="button" onclick="selectStream(2)">Stream 2</button>
+    
     <button id="reload-btn" type="button">Reload</button>
   </div>
   <div id="status"></div>
@@ -156,29 +179,40 @@
 
   <script>
     // ==== PASTE 1 of 2: replace this CONFIG with the one from your real tsn.html ====
-    const CONFIG = {
+    const CONFIG1 = {
       manifest: "https://otte.cache.aiv-cdn.net/lhr-nitro/live/clients/dash/enc/jvrno3jef2/out/v1/0f66f4d875f04d7d91f6210461dd7b52/cenc.mpd",
       clearKeys: {
         "b6e646d15d2ddfcf74c41ef6574b90fc": "5c8bb38d3758dca73ad0ba63d6ba2841"
       }
     };
 
+    const CONFIG2 = {
+      manifest: "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/ym9kbji9jh/out/v1/fddb9964cee64f9a9f5bd97bf0ad668e/cenc.mpd",
+      clearKeys: {
+        "f60169a33f5c94aca22d7d93079bbfa1": "888e18968c39f6e3b7fcada59b87e857"
+      }
+    };
+
+    // Current active stream config
+    let currentConfig = CONFIG1;
+    let currentStreamId = 1;
+
     const JW_LIBRARY = "https://content.jwplatform.com/libraries/IDzF9Zmk.js";
     function startJW() {
-    jwplayer("jwplayerDiv").setup({
-      file: "https://otte.cache.aiv-cdn.net/lhr-nitro/live/clients/dash/enc/jvrno3jef2/out/v1/0f66f4d875f04d7d91f6210461dd7b52/cenc.mpd",
-      type: "dash",
-      width: "100%",
-      height: "100%",
-      aspectratio: false,
-      autostart: true,
-      title: "Player",
-      drm: {
-        clearkey: {
-          keyId: "b6e646d15d2ddfcf74c41ef6574b90fc",
-          key: "5c8bb38d3758dca73ad0ba63d6ba2841"
+      jwplayer("jwplayerDiv").setup({
+        file: currentConfig.manifest,
+        type: "dash",
+        width: "100%",
+        height: "100%",
+        aspectratio: false,
+        autostart: true,
+        title: "Player",
+        drm: {
+          clearkey: {
+            keyId: Object.keys(currentConfig.clearKeys)[0],
+            key: Object.values(currentConfig.clearKeys)[0]
+          }
         }
-      }
       });
     }
 
@@ -235,7 +269,7 @@
       };
 
       player.configure({
-        drm: { clearKeys: CONFIG.clearKeys },
+        drm: { clearKeys: currentConfig.clearKeys },
         manifest: { retryParameters },
         streaming: {
           retryParameters,
@@ -276,11 +310,11 @@
     async function loadStream() {
       if (mode !== 'shaka') return;   // Switch players
       if (loading) return;
-      if (!CONFIG.manifest) { setStatus('No manifest URL set — fill in CONFIG.manifest.'); return; }
+      if (!currentConfig.manifest) { setStatus('No manifest URL set — fill in CONFIG.manifest.'); return; }
       loading = true;
       clearTimeout(retryTimer);
       try {
-        await player.load(CONFIG.manifest, null, 'application/dash+xml');
+        await player.load(currentConfig.manifest, null, 'application/dash+xml');
         attempt = 0;
         stopped = false;
         setStatus(null);   // playing — clear any banner
@@ -499,8 +533,36 @@
 
     switchBack.addEventListener('click', switchToShaka);
 
+    // ===== Stream Selection Logic =====
+    function selectStream(streamId) {
+      if (streamId === currentStreamId) return; // Already on this stream
+      
+      currentStreamId = streamId;
+      currentConfig = (streamId === 1) ? CONFIG1 : CONFIG2;
+      
+      // Update button styles
+      document.getElementById('btn-stream-1').classList.toggle('active', streamId === 1);
+      document.getElementById('btn-stream-2').classList.toggle('active', streamId === 2);
+      
+      // Restart player with new config
+      if (mode === 'shaka') {
+        unloadPlayer();
+        loadStream();
+      } else {
+        reloadJW();
+      }
+    }
+
+    function unloadPlayer() {
+      if (player) {
+        player.unload();
+      }
+    }
+
     (async () => {
       await buildPlayer();
+      // Set initial button state
+      document.getElementById('btn-stream-1').classList.add('active');
       loadStream();
     })();
   </script>
