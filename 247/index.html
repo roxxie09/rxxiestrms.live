@@ -32,10 +32,11 @@
   .navbar-nav .nav-link { padding-left: 5px; padding-right: 5px; }
 
   /* ---- 24/7 hub: a TV guide ---- */
-  .hub { max-width: 1240px; margin: 24px auto 0; --chw: 300px; --row: 76px; }
-  .hub-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-  .hub-head h1 { margin: 0; font-family: 'Kanit', sans-serif; font-size: 1.7rem; color: pink; }
-  #hubSearch { max-width: 260px; }
+  .hub { max-width: none; margin: 16px auto 0; padding-left: 20px; padding-right: 20px; --chw: 300px; --row: 76px; }   /* the whole width */
+  .hub-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+  .hub-head h1 { flex: 0 0 auto; margin: 0; font-family: 'Kanit', sans-serif; font-size: 1.7rem; color: pink; }
+  #hubSearch { flex: 0 0 auto; max-width: 260px; }
+  .hub-head .tg-groups { flex: 1 1 auto; min-width: 0; margin: 0; }      /* the groups sit on the title row */
   .hub-msg { color: #9a9a9a; padding: 18px 4px; margin: 0; }
   /* groups (set in the EPG dashboard): one tap shows just that group */
   .tg-groups { display: flex; gap: 6px; overflow-x: auto; margin: -2px 0 12px; padding-bottom: 2px; scrollbar-width: none; }
@@ -80,7 +81,7 @@
   @keyframes mq-up { from { transform: translateY(0); } to { transform: translateY(var(--mqd, 0)); } }
 
   /* the grid: channels down the left, shows along the time line */
-  .tg { position: relative; height: 70vh; min-height: 380px; overflow: auto; border-radius: 10px; background: #0f0f0f;
+  .tg { position: relative; height: 70vh; min-height: 280px; overflow: auto; border-radius: 10px; background: #0f0f0f;   /* (a computer: the height left in the window) */
     border: 1px solid rgba(255, 255, 255, 0.07); overscroll-behavior: contain; }
   .tg-inner { position: relative; min-width: 100%; }
   .tg-head { position: sticky; top: 0; z-index: 4; display: flex; height: 34px; background: #121212;
@@ -143,10 +144,18 @@
   .tg-now { position: absolute; top: 34px; bottom: 0; z-index: 2; width: 2px; margin-left: -1px; background: pink; opacity: 0.75; pointer-events: none; }
   .tg-now::before { content: ""; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: pink; }
 
+  /* a short window (a laptop): a smaller panel on top, so the guide gets more of the height */
+  @media (min-width: 577px) and (max-height: 760px) {
+    .hub { margin-top: 12px; }
+    .tg-info { height: 150px; padding: 12px 16px; }
+    .tg-pic { flex-basis: 128px; }
+    .tg-pic .ch-icon { width: 128px; height: 72px; flex-basis: 128px; }
+  }
   @media (max-width: 576px) {
-    .hub { margin-top: 16px; --chw: 100px; --row: 60px; }
-    .hub-head { flex-direction: column; align-items: stretch; }
-    #hubSearch { max-width: none; }
+    .hub { margin-top: 16px; padding-left: 12px; padding-right: 12px; --chw: 100px; --row: 60px; }
+    .hub-head { flex-direction: column; align-items: stretch; gap: 12px; }
+    #hubSearch { max-width: none; order: 1; }
+    .hub-head .tg-groups { order: 2; }
     .tg-info { gap: 12px; height: 186px; padding: 12px; }
     .tg-pic { flex-basis: 88px; }
     .tg-pic .ch-icon { width: 88px; height: 50px; flex-basis: 88px; padding: 3px 4px; }
@@ -198,9 +207,9 @@
 <main class="container hub text-white">
 <div class="hub-head">
 <h1>24/7 Channels</h1>
+<div aria-label="Groups" class="tg-groups" hidden id="tgGroups" role="toolbar"></div>
 <input aria-label="Search channels and shows" autocomplete="off" class="form-control" id="hubSearch" placeholder="Search channels and shows" type="search"/>
 </div>
-<div aria-label="Groups" class="tg-groups" hidden id="tgGroups" role="toolbar"></div>
 <section aria-live="polite" class="tg-info" hidden id="tgInfo"></section>
 <div class="tg" hidden id="tg">
 <div class="tg-inner" id="tgInner">
@@ -212,7 +221,7 @@
 <p class="hub-msg" id="hubMsg">Loading channels…</p>
 <div class="tg-auto" hidden id="tgAuto"></div>
 </main>
-<footer class="container-fluid d-flex flex-column flex-lg-row justify-content-lg-between align-items-center py-2 border-top mt-5">
+<footer class="container-fluid d-flex flex-column flex-lg-row justify-content-lg-between align-items-center py-2 border-top mt-3">
 <ul class="nav justify-content-center justify-content-lg-start mb-2 mb-lg-0">
 <li class="nav-item"><a class="nav-link px-2 text-body-secondary" href="https://discord.gg/DT9g7K3ZSM">Stream Request (Discord)</a></li>
 </ul>
@@ -435,7 +444,7 @@
     window.addEventListener('resize', function () {
       if (fitQueued) return;
       fitQueued = true;
-      requestAnimationFrame(function () { fitQueued = false; fitDesc(); topSlide(); });
+      requestAnimationFrame(function () { fitQueued = false; fitGrid(); fitDesc(); topSlide(); });
     });
 
     // ---- shows
@@ -646,7 +655,9 @@
       info.querySelectorAll('.mq, .tg-desc').forEach(mqStop);
       info.textContent = '';
       info.append(pic, text);
+      var was = info.hidden;
       info.hidden = false;
+      if (was) fitGrid();
       fitDesc();
       topSlide();
     }
@@ -656,6 +667,11 @@
       bar.style.width = Math.max(0, Math.min(100, (nowSec() - s0) / (s1 - s0) * 100)) + '%';
     }
 
+    function nowOn(n) {               // the start of what's on a channel now (null: nothing, its 'No information')
+      var t = nowSec(), l = showsOf(n);
+      for (var i = 0; i < l.length; i++) if (l[i][0] <= t && t < l[i][1]) return l[i][0];
+      return null;
+    }
     function select(b) {
       var prev = list.querySelector('.tg-cell.sel');
       if (prev) prev.classList.remove('sel');
@@ -803,6 +819,7 @@
       shown = null;
       if (b) select(b);
       else info.hidden = true;
+      fitGrid();
     }
     var lastQuery = '', searchGen = 0;
     function applySearch() {
@@ -828,6 +845,7 @@
       });
       if (list.children.length) msg.textContent = rows ? '' : q ? 'No channels or shows match "' + q + '"' + (GROUP ? ' in ' + GROUP : '') + '.'
         : 'No channels in ' + GROUP + '.';
+      fitGrid();
       if (q !== lastQuery && first !== null) {     // bring the first show found into view
         growTo(first + 6 * 3600);
         var x = px(Math.max(first, T0)), w = grid.clientWidth - inner.querySelector('.tg-corner').offsetWidth;
@@ -835,6 +853,18 @@
       }
       lastQuery = q;
     }
+
+    // ---- on a computer the guide takes the height that's left in the window, so the page itself doesn't scroll and
+    // nothing at the top gets cut off; on a phone the page scrolls as it did
+    function fitGrid() {
+      if (grid.hidden || (phone && phone.matches)) { grid.style.height = ''; return; }
+      var foot = document.querySelector('body > footer'), below = 8;
+      if (foot) below += foot.offsetHeight + (parseFloat(getComputedStyle(foot).marginTop) || 0);
+      below += msg.offsetHeight;          // (a message under the guide: 'No channels match...')
+      var top = grid.getBoundingClientRect().top + window.scrollY;
+      grid.style.height = Math.max(280, Math.floor(window.innerHeight - top - below)) + 'px';
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitGrid(); });
 
     function render() {
       var first = !list.children.length, x = grid.scrollLeft, y = grid.scrollTop, oldT0 = T0;
@@ -871,6 +901,7 @@
       shown = null;
       if (b) select(b);
       else info.hidden = true;
+      fitGrid();                    // (the panel on top is there now)
     }
 
     list.addEventListener('click', function (e) {
@@ -889,7 +920,7 @@
       if (b) showInfo(b.dataset.name, b.dataset.start ? +b.dataset.start : null);
       if (b) mqHover(mqReady(b.querySelector('.t')));
       var a = e.target.closest('a.ch');
-      if (a) mqHover(a.querySelector('.ch-name'));
+      if (a) { showInfo(a.dataset.name, nowOn(a.dataset.name)); mqHover(a.querySelector('.ch-name')); }
     });
     list.addEventListener('focusout', function (e) {
       var a = e.target.closest('a.ch'), b = e.target.closest('.tg-cell');
@@ -914,8 +945,9 @@
     list.addEventListener('mouseleave', function () { hoverName(null); hoverBox(null); });
     if (canHover) {
       list.addEventListener('mouseover', function (e) {
-        var b = e.target.closest('.tg-cell');
+        var b = e.target.closest('.tg-cell'), a = b ? null : e.target.closest('a.ch');
         if (b) showInfo(b.dataset.name, b.dataset.start ? +b.dataset.start : null);
+        else if (a) showInfo(a.dataset.name, nowOn(a.dataset.name));      // a channel's logo or name: what's on it now
       });
       grid.addEventListener('mouseleave', function () { if (sel) showInfo(sel.name, sel.start); });
     }
