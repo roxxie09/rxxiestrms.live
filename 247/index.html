@@ -35,8 +35,16 @@
   .hub { max-width: none; margin: 16px auto 0; padding-left: 20px; padding-right: 20px; --chw: 300px; --row: 76px; }   /* the whole width */
   .hub-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
   .hub-head h1 { flex: 0 0 auto; margin: 0; font-family: 'Kanit', sans-serif; font-size: 1.7rem; color: pink; }
-  #hubSearch { flex: 0 0 auto; max-width: 260px; }
   .hub-head .tg-groups { flex: 1 1 auto; min-width: 0; margin: 0; }      /* the groups sit on the title row */
+  /* the panel on top, with the search beside its bottom right corner: right above the guide it searches */
+  .hub-top { display: flex; align-items: flex-end; justify-content: flex-end; gap: 16px; margin-bottom: 10px; }
+  .hub-top .tg-info { flex: 1 1 auto; min-width: 0; margin-bottom: 0; }
+  #hubSearch { flex: 0 0 260px; width: 260px; }
+  @media (max-width: 991px) {      /* narrower: the search on its own line under the panel, still on the right */
+    .hub-top { flex-direction: column; align-items: flex-end; gap: 10px; }
+    .hub-top .tg-info { align-self: stretch; }
+    #hubSearch { flex: 0 0 auto; }
+  }
   .hub-msg { color: #9a9a9a; padding: 18px 4px; margin: 0; }
   /* groups (set in the EPG dashboard): one tap shows just that group */
   .tg-groups { display: flex; gap: 6px; overflow-x: auto; margin: -2px 0 12px; padding-bottom: 2px; scrollbar-width: none; }
@@ -154,8 +162,8 @@
   @media (max-width: 576px) {
     .hub { margin-top: 16px; padding-left: 12px; padding-right: 12px; --chw: 100px; --row: 60px; }
     .hub-head { flex-direction: column; align-items: stretch; gap: 12px; }
-    #hubSearch { max-width: none; order: 1; }
-    .hub-head .tg-groups { order: 2; }
+    .hub-top { align-items: stretch; }
+    #hubSearch { width: auto; }
     .tg-info { gap: 12px; height: 186px; padding: 12px; }
     .tg-pic { flex-basis: 88px; }
     .tg-pic .ch-icon { width: 88px; height: 50px; flex-basis: 88px; padding: 3px 4px; }
@@ -208,9 +216,11 @@
 <div class="hub-head">
 <h1>24/7 Channels</h1>
 <div aria-label="Groups" class="tg-groups" hidden id="tgGroups" role="toolbar"></div>
+</div>
+<div class="hub-top">
+<section aria-live="polite" class="tg-info" hidden id="tgInfo"></section>
 <input aria-label="Search channels and shows" autocomplete="off" class="form-control" id="hubSearch" placeholder="Search channels and shows" type="search"/>
 </div>
-<section aria-live="polite" class="tg-info" hidden id="tgInfo"></section>
 <div class="tg" hidden id="tg">
 <div class="tg-inner" id="tgInner">
 <div class="tg-head"><div class="tg-corner"></div><div class="tg-backwrap"><button aria-label="Back to now" class="tg-back at-now" id="tgBack" title="Back to now" type="button"><svg aria-hidden="true" height="12" viewbox="0 0 16 16" width="12"><path d="M10.5 2.5 5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"></path></svg><span class="tg-back-t">Now</span></button></div><div class="tg-ruler" id="tgRuler"></div></div>
