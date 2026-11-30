@@ -78,7 +78,6 @@
   .tg-desc.mqv-run { display: block; }
   .tg-desc.mqv-run .mq-t { display: block; animation: mq-up var(--mqt, 6s) linear forwards; }
   @keyframes mq-up { from { transform: translateY(0); } to { transform: translateY(var(--mqd, 0)); } }
-  @media (prefers-reduced-motion: reduce) { .mq.mq-run .mq-t, .tg-desc.mqv-run .mq-t { animation: none; } }
 
   /* the grid: channels down the left, shows along the time line */
   .tg { position: relative; height: 70vh; min-height: 380px; overflow: auto; border-radius: 10px; background: #0f0f0f;
@@ -325,7 +324,8 @@
     }
 
     // ---- a name or title too long for its line: it shows a '…', and slides along to show the rest
-    // (a channel's name while the mouse is on it; the titles in the panel on top by themselves, again and again)
+    // (a channel's name while the mouse is on it; the titles in the panel on top by themselves, again and again).
+    // It slides for everyone, also with 'less motion' set (Windows' Animation effects off), so it never looks broken.
     var MQ_PX = 45;                   // how fast it slides: pixels a second
     function mqLine(cls, text) {      // a line whose text can slide
       var box = el('div', cls + ' mq');
@@ -335,7 +335,7 @@
     function mqLong(box) { return box.scrollWidth - box.clientWidth > 1; }
     function mqOnce(box, done) {      // slides to the end, stays there a moment, then it's back at the start with its '…'
       var d = box.scrollWidth - box.clientWidth, t = box.firstChild;
-      if (d <= 1 || !t || calm) { if (done) done(false); return; }
+      if (d <= 1 || !t) { if (done) done(false); return; }
       box.style.setProperty('--mqd', -(d + 4) + 'px');
       box.style.setProperty('--mqt', Math.max(1, (d + 4) / MQ_PX).toFixed(2) + 's');
       box.classList.remove('mq-run');
@@ -370,7 +370,7 @@
     function descCut(d) { return !!d && !d.hidden && d.scrollHeight - d.clientHeight > 1; }
     function mqDown(d, done) {        // a description cut short: it scrolls up to show the rest, stays a moment, then it's back at the top with its '…'
       var t = d.firstChild, h = d.clientHeight, dist = d.scrollHeight - h;
-      if (dist <= 1 || !t || calm) { if (done) done(false); return; }
+      if (dist <= 1 || !t) { if (done) done(false); return; }
       d.style.height = h + 'px';
       d.style.setProperty('--mqd', -Math.ceil(dist + 2) + 'px');
       d.style.setProperty('--mqt', Math.max(1.5, (dist + 2) / MQ_UP).toFixed(2) + 's');
@@ -388,7 +388,6 @@
     }
     function mqHover(box) {           // while the mouse (or the keyboard) is on it: after a moment, then again and again
       if (!box || box._mqOn) return;
-      if (calm) { if (mqLong(box)) box.title = box.textContent; return; }
       box._mqOn = true;
       box._mqT = setTimeout(function step() {
         if (!box._mqOn) return;
@@ -403,8 +402,7 @@
       var lines = Array.prototype.filter.call(info.querySelectorAll('.tg-title.mq, .tg-sub.mq, .tg-desc'), function (x) {
         return x.classList.contains('tg-desc') ? descCut(x) : mqLong(x);
       });
-      lines.forEach(function (x) { if (calm) x.title = x.textContent; });
-      if (!lines.length || calm) return;
+      if (!lines.length) return;
       function run() {
         if (gen !== topGen) return;
         (lines[k].classList.contains('tg-desc') ? mqDown : mqOnce)(lines[k], function (ran) {
