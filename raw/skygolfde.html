@@ -8,6 +8,11 @@
 -->
 <html lang="en">
 <head>
+<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/agdcjco1zo/out/v1/e7aec5bb76ba477b8c5a59213af465ad/cenc.mpd", "k": "5583887653a2df2531c22aa784c3f5fc", "y": "ab47a175b1912a7985daab1ac3ea160a"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/3eyutz3sbr/out/v1/369f8b2194004b5192c0c8e6a22822bf/cenc.mpd", "k": "5583887653a2df2531c22aa784c3f5fc", "y": "ab47a175b1912a7985daab1ac3ea160a"}];
+var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0, k = 'epg-stream:' + location.pathname;
+  try { if (n >= 1) sessionStorage.setItem(k, String(n)); else n = parseInt(sessionStorage.getItem(k) || '', 10); } catch (e) { n = n >= 1 ? n : 1; }
+  return n >= 1 && n <= EPG_LINKS.length ? n - 1 : 0; })(), EPG_NOW = EPG_LINKS[EPG_PICK];</script>
+
   <meta name="robots" content="noindex,nofollow">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -157,16 +162,16 @@
   <script>
     // ==== PASTE 1 of 2: replace this CONFIG with the one from your real tsn.html ====
     const CONFIG = {
-      manifest: "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/agdcjco1zo/out/v1/e7aec5bb76ba477b8c5a59213af465ad/cenc.mpd",
+      manifest: EPG_NOW.u,
       clearKeys: {
-        "5583887653a2df2531c22aa784c3f5fc": "ab47a175b1912a7985daab1ac3ea160a"
+        [EPG_NOW.k]: EPG_NOW.y
       }
     };
 
     const JW_LIBRARY = "https://content.jwplatform.com/libraries/IDzF9Zmk.js";
     function startJW() {
     jwplayer("jwplayerDiv").setup({
-      file: "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/agdcjco1zo/out/v1/e7aec5bb76ba477b8c5a59213af465ad/cenc.mpd",
+      file: EPG_NOW.u,
       type: "dash",
       width: "100%",
       height: "100%",
@@ -175,8 +180,8 @@
       title: "Player",
       drm: {
         clearkey: {
-          keyId: "5583887653a2df2531c22aa784c3f5fc",
-          key: "ab47a175b1912a7985daab1ac3ea160a"
+          keyId: EPG_NOW.k,
+          key: EPG_NOW.y
         }
       }
       });
@@ -504,5 +509,46 @@
       loadStream();
     })();
   </script>
+<!-- epg streams: the Stream buttons (the EPG dashboard writes this part again when a stream is added) -->
+<link rel="stylesheet" href="../css/buttons.css">
+<style data-epg-streams>
+.streambuttons { position: fixed; top: 10px; left: 10px; z-index: 2147483647; display: flex; flex-wrap: wrap; align-items: center;
+  padding: 6px 1px 6px 6px; border-radius: 10px; background: rgba(14, 14, 14, 0.6); transition: opacity 0.4s; }
+.streambuttons.off { opacity: 0; pointer-events: none; }
+.streambutton.active { background-color: rgba(255, 105, 180, 0.3); color: white; border-color: #ff69b4; }
+</style>
+<div class="streambuttons" data-epg-streams>
+<button class="streambutton" onclick="showStream(1)">Stream 1</button>
+<button class="streambutton" onclick="showStream(2)">Stream 2</button>
+</div>
+<script data-epg-streams>
+function showStream(n) {        // this page again, playing stream n (kept for this tab; ?stream=n in the address works too)
+  var q = location.search, re = /([?&](?:stream|link)=)\d+/;
+  try { sessionStorage.setItem('epg-stream:' + location.pathname, String(n)); } catch (e) {
+    location.search = re.test(q) ? q.replace(re, '$1' + n) : (q ? q + '&' : '?') + 'stream=' + n;
+    return;
+  }
+  if (re.test(q)) location.search = q.replace(re, '$1' + n); else location.reload();
+}
+(function () {                  // the stream playing is marked; the buttons fade, and come back when the mouse moves or the screen is touched
+  var bar = document.querySelector('.streambuttons[data-epg-streams]'), t = 0, fe = null;
+  if (!bar || typeof EPG_PICK === 'undefined') return;
+  try { fe = window.frameElement; } catch (e) {}
+  if (fe && fe.hasAttribute('data-epg-streams')) { bar.style.display = 'none'; return; }   // (your 24/7 player shows them above the player)
+  var bs = bar.querySelectorAll('.streambutton');
+  for (var i = 0; i < bs.length; i++) {
+    if (i === EPG_PICK) bs[i].classList.add('active');
+    bs[i].setAttribute('aria-pressed', i === EPG_PICK ? 'true' : 'false');
+  }
+  function hide() {
+    if (bar.matches && bar.matches(':hover')) { t = setTimeout(hide, 1500); return; }
+    bar.classList.add('off');
+  }
+  function show() { bar.classList.remove('off'); clearTimeout(t); t = setTimeout(hide, 4000); }
+  ['mousemove', 'touchstart', 'keydown'].forEach(function (e) { document.addEventListener(e, show, { passive: true }); });
+  show();
+})();
+</script>
+<!-- /epg streams -->
 </body>
 </html>

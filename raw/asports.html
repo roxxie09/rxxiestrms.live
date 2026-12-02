@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Sports</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  video { display: block; width: 100%; height: 100%; background: #000; object-fit: contain; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.10/dist/hls.min.js"></script>
+</head><body>
+<video id="video" controls autoplay muted playsinline></video>
+<script>
+var stream = "https://live.msnetworks.net/a-sports/master.m3u8";
+(function () {
+  var video = document.getElementById('video');
+  if (window.Hls && Hls.isSupported()) {
+    var hls = new Hls({ backBufferLength: 30 });
+    hls.on(Hls.Events.ERROR, function (e, d) {          // a dropped connection or a glitch: it carries on
+      if (!d.fatal) return;
+      if (d.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(function () { hls.startLoad(); }, 3000);
+      else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+    });
+    hls.loadSource(stream);
+    hls.attachMedia(video);
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = stream;
+  }
+  var go = video.play();
+  if (go && go.catch) go.catch(function () {});
+})();
+</script>
+</body></html>

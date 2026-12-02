@@ -8,7 +8,7 @@
 -->
 <html lang="en">
 <head>
-<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/cj9ylmqsf0/out/v1/0ee8b60f8f9f4da2a4ef153a1c5df21b/cenc.mpd", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}, {"u": "https://otte.cache.aiv-cdn.net/dub-nitro/live/clients/dash/enc/1wlv9dr4vx/out/v1/632322be5f1047acb2472f90f8857182/cenc.mpd", "k": "42f72c025dd53039244adc13b7e31dad", "y": "a7bd941a19f6dd14f3004a623a6ad3a1"}];
+<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/cj9ylmqsf0/out/v1/0ee8b60f8f9f4da2a4ef153a1c5df21b/cenc.mpd", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}, {"u": "https://otte.cache.aiv-cdn.net/dub-nitro/live/clients/dash/enc/1wlv9dr4vx/out/v1/632322be5f1047acb2472f90f8857182/cenc.mpd", "k": "42f72c025dd53039244adc13b7e31dad", "y": "a7bd941a19f6dd14f3004a623a6ad3a1"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/4zomejgnew/out/v1/aaaab12c95924d80a77f87f7c745782a/cenc.mpd", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}, {"u": "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/4zomejgnew/out/v1/aaaab12c95924d80a77f87f7c745782a/cenc.mpd", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}];
 var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0, k = 'epg-stream:' + location.pathname;
   try { if (n >= 1) sessionStorage.setItem(k, String(n)); else n = parseInt(sessionStorage.getItem(k) || '', 10); } catch (e) { n = n >= 1 ? n : 1; }
   return n >= 1 && n <= EPG_LINKS.length ? n - 1 : 0; })(), EPG_NOW = EPG_LINKS[EPG_PICK];</script>
@@ -520,6 +520,8 @@ var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.
 <div class="streambuttons" data-epg-streams>
 <button class="streambutton" onclick="showStream(1)">Stream 1</button>
 <button class="streambutton" onclick="showStream(2)">Stream 2</button>
+<button class="streambutton" onclick="showStream(3)">Stream 3</button>
+<button class="streambutton" onclick="showStream(4)">Stream 4</button>
 </div>
 <script data-epg-streams>
 function showStream(n) {        // this page again, playing stream n (kept for this tab; ?stream=n in the address works too)
