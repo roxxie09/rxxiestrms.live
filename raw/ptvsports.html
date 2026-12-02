@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTV Sports</title>
+<script src="https://cdn.jsdelivr.net/npm/clappr@latest/dist/clappr.min.js"></script>
+<script src="../js/clappr.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #playerContainer { position: fixed; inset: 0; background: #000; }
+</style>
+</head><body>
+<div id="playerContainer"></div>
+<script>
+var stream = "https://live.msnetworks.net/ptv-sports/master.m3u8";
+var clapprPlayer = new Clappr.Player({
+  source: stream,
+  parentId: "#playerContainer",
+  height: '100%',
+  width: '100%',
+  autoPlay: true,
+  mediacontrol: window.ClapprPinkTheme ? ClapprPinkTheme.mediacontrol : undefined,
+  playback: { playInline: true, recycleVideo: true }
+});
+</script>
+</body></html>

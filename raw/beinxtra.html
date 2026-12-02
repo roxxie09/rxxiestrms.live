@@ -1,31 +1,24 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bein Sports XTRA</title>
+<script src="https://cdn.jsdelivr.net/npm/clappr@latest/dist/clappr.min.js"></script>
+<script src="../js/clappr.js"></script>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
-  video { display: block; width: 100%; height: 100%; background: #000; object-fit: contain; }
+  #playerContainer { position: fixed; inset: 0; background: #000; }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.10/dist/hls.min.js"></script>
 </head><body>
-<video id="video" controls autoplay muted playsinline></video>
+<div id="playerContainer"></div>
 <script>
 var stream = "https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8";
-(function () {
-  var video = document.getElementById('video');
-  if (window.Hls && Hls.isSupported()) {
-    var hls = new Hls({ backBufferLength: 30 });
-    hls.on(Hls.Events.ERROR, function (e, d) {          // a dropped connection or a glitch: it carries on
-      if (!d.fatal) return;
-      if (d.type === Hls.ErrorTypes.NETWORK_ERROR) setTimeout(function () { hls.startLoad(); }, 3000);
-      else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
-    });
-    hls.loadSource(stream);
-    hls.attachMedia(video);
-  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = stream;
-  }
-  var go = video.play();
-  if (go && go.catch) go.catch(function () {});
-})();
+var clapprPlayer = new Clappr.Player({
+  source: stream,
+  parentId: "#playerContainer",
+  height: '100%',
+  width: '100%',
+  autoPlay: true,
+  mediacontrol: window.ClapprPinkTheme ? ClapprPinkTheme.mediacontrol : undefined,
+  playback: { playInline: true, recycleVideo: true }
+});
 </script>
 </body></html>
