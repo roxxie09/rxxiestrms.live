@@ -113,6 +113,12 @@
   .tg-row { display: flex; height: var(--row); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
   .tg-row[hidden] { display: none; }
   .tg-row { content-visibility: auto; }      /* rows out of sight aren't drawn: a week of shows stays smooth */
+  /* a slim divider with the letter wherever the next channel starts with another letter (a letter with no channels gets
+     none: after C's channels comes F's divider, not three); the letter stays at the left while the guide scrolls sideways */
+  .tg-letter { display: flex; align-items: center; height: 26px;
+    background: linear-gradient(rgba(255, 192, 203, 0.2), rgba(255, 192, 203, 0.2)) 0 50% / 100% 1px no-repeat; }
+  .tg-letter-t { position: sticky; left: 0; z-index: 3; padding: 0 10px 0 13px; background: #0f0f0f;
+    font-family: 'Kanit', sans-serif; font-size: 0.95rem; font-weight: 600; line-height: 1; color: pink; }
   a.ch { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--chw); width: var(--chw); display: flex; align-items: center; gap: 12px;
     padding: 4px 12px; background: #161616; color: #fff; text-decoration: none; border-right: 1px solid rgba(255, 255, 255, 0.08);
     transition: background 0.15s; }
@@ -173,6 +179,8 @@
     .tg-back { right: 4px; width: 24px; padding: 0; justify-content: center; }     /* just the arrow in the corner */
     .tg-back-t { display: none; }
     a.ch { padding: 4px 6px; justify-content: center; }
+    .tg-letter { height: 22px; }
+    .tg-letter-t { padding: 0 8px 0 7px; font-size: 0.85rem; }
     .ch-icon { flex-basis: 88px; width: 88px; height: 50px; padding: 3px 4px; }
     .ch-badge { font-size: 0.72rem; line-height: 1.15; text-align: center; padding: 2px 4px; }
     .ch-badge .bl { display: none; }
@@ -610,6 +618,7 @@
       track.style.width = px(T1) + 'px';
       li.append(a, track);
       li._n = n;
+      li._l = letterOf(n);
       li._track = track;
       li._cells = [];
       li._at = T0;
@@ -617,6 +626,26 @@
       li._p = 0;
       extendRow(li, R);
       return li;
+    }
+    // the letter a channel is under: the dashboard's (as it sorts them: 'MY beIN SPORTS 2' sits with the B's),
+    // else its name's first letter; '#' for a name that starts with a number
+    function letterOf(n) {
+      var l = AUTO && AUTO.letters && typeof AUTO.letters[n] === 'string' ? AUTO.letters[n].trim() : '';
+      if (l) return Array.from(l)[0];
+      var m = niceName(n).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]/u);
+      return !m || /\p{N}/u.test(m[0]) ? '#' : Array.from(m[0].toUpperCase())[0];
+    }
+    function placeLetters() {         // a divider above the first channel shown of each letter
+      list.querySelectorAll('li.tg-letter').forEach(function (d) { d.remove(); });
+      var last = null;
+      ROWS.forEach(function (li) {
+        if (li.hidden || li._l === last) return;
+        last = li._l;
+        var d = el('li', 'tg-letter');
+        d.setAttribute('aria-hidden', 'true');
+        d.appendChild(el('span', 'tg-letter-t', last));
+        list.insertBefore(d, li);
+      });
     }
     function cellAt(li, x) {       // the box under x on the time line (binary search: rows can hold a week of shows)
       var c = li._cells, lo = 0, hi = c.length - 1, k = -1;
@@ -853,6 +882,7 @@
         li.classList.toggle('byshow', !byName && shows > 0);
         if (!li.hidden) rows++;
       });
+      placeLetters();
       if (list.children.length) msg.textContent = rows ? '' : q ? 'No channels or shows match "' + q + '"' + (GROUP ? ' in ' + GROUP : '') + '.'
         : 'No channels in ' + GROUP + '.';
       fitGrid();
