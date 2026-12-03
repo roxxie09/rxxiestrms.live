@@ -8,7 +8,7 @@
 -->
 <html lang="en">
 <head>
-<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/6otiglnptp/out/v1/add7499679b0422cb6791f7701f95ecc/cenc.mpd", "k": "902e5ec0e3d05e665daa32fc23f4f59e", "y": "7b2322a273843921a43e2c61dac7cae3"}, {"u": "https://otte.cache.aiv-cdn.net/gru-nitro/live/clients/dash/enc/6otiglnptp/out/v1/add7499679b0422cb6791f7701f95ecc/cenc.mpd", "k": "902e5ec0e3d05e665daa32fc23f4f59e", "y": "7b2322a273843921a43e2c61dac7cae3"}];
+<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/6otiglnptp/out/v1/add7499679b0422cb6791f7701f95ecc/cenc.mpd", "k": "902e5ec0e3d05e665daa32fc23f4f59e", "y": "7b2322a273843921a43e2c61dac7cae3"}, {"u": "https://otte.cache.aiv-cdn.net/gru-nitro/live/clients/dash/enc/6otiglnptp/out/v1/add7499679b0422cb6791f7701f95ecc/cenc.mpd", "k": "902e5ec0e3d05e665daa32fc23f4f59e", "y": "7b2322a273843921a43e2c61dac7cae3"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/6otiglnptp/out/v1/add7499679b0422cb6791f7701f95ecc/cenc.mpd", "k": "902e5ec0e3d05e665daa32fc23f4f59e", "y": "7b2322a273843921a43e2c61dac7cae3"}];
 var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0, k = 'epg-stream:' + location.pathname;
   try { if (n >= 1) sessionStorage.setItem(k, String(n)); else n = parseInt(sessionStorage.getItem(k) || '', 10); } catch (e) { n = n >= 1 ? n : 1; }
   return n >= 1 && n <= EPG_LINKS.length ? n - 1 : 0; })(), EPG_NOW = EPG_LINKS[EPG_PICK];</script>
@@ -519,6 +519,7 @@ var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.
 <div class="streambuttons" data-epg-streams>
 <button class="streambutton" onclick="showStream(1)">Stream 1</button>
 <button class="streambutton" onclick="showStream(2)">Stream 2</button>
+<button class="streambutton" onclick="showStream(3)">Stream 3</button>
 </div>
 <script data-epg-streams>
 function showStream(n) {        // this page again, playing stream n (kept for this tab; ?stream=n in the address works too)

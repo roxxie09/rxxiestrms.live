@@ -8,7 +8,7 @@
 -->
 <html lang="en">
 <head>
-<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/xtkswns2yn/out/v1/9c348c1bc962495a9420f01ac0964a86/cenc.mpd", "k": "fa5e8db5359fc7d1f15207d5de2a3ac4", "y": "78a6c0a41972dfdba2145ae0ad4bd681"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/4zomejgnew/out/v1/aaaab12c95924d80a77f87f7c745782a/cenc.mpd?aws_sessionId=d2c69f3e-2fc0-4075-b0f0-5d4281d3e718", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}];
+<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/xtkswns2yn/out/v1/9c348c1bc962495a9420f01ac0964a86/cenc.mpd", "k": "fa5e8db5359fc7d1f15207d5de2a3ac4", "y": "78a6c0a41972dfdba2145ae0ad4bd681"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/4zomejgnew/out/v1/aaaab12c95924d80a77f87f7c745782a/cenc.mpd?aws_sessionId=d2c69f3e-2fc0-4075-b0f0-5d4281d3e718", "k": "65f9ed4580a4af3c117a339c44cdfe3b", "y": "3e7d40c4b2ca331fe48bd65acae439d7"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/xtkswns2yn/out/v1/9c348c1bc962495a9420f01ac0964a86/cenc.mpd?aws_sessionId=04dbc5f0-9127-4598-a858-9bc4bb659fad", "k": "fa5e8db5359fc7d1f15207d5de2a3ac4", "y": "78a6c0a41972dfdba2145ae0ad4bd681"}, {"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/y3mtc7phj2/out/v1/a48ab8dfd51c4d1f9a08774b3cd4c49e/cenc.mpd", "k": "fa5e8db5359fc7d1f15207d5de2a3ac4", "y": "78a6c0a41972dfdba2145ae0ad4bd681"}, {"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash-sd/enc/r6xfuh6cco/out/v1/d861be5c8987450b848a14be98e1c3c6/cenc-sd.mpd", "k": "b427e6e286108e53b7e3a016f22fde8d", "y": "13710fa5489e1a6ca946adb44f158cf5"}];
 var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0, k = 'epg-stream:' + location.pathname;
   try { if (n >= 1) sessionStorage.setItem(k, String(n)); else n = parseInt(sessionStorage.getItem(k) || '', 10); } catch (e) { n = n >= 1 ? n : 1; }
   return n >= 1 && n <= EPG_LINKS.length ? n - 1 : 0; })(), EPG_NOW = EPG_LINKS[EPG_PICK];</script>
@@ -519,6 +519,9 @@ var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.
 <div class="streambuttons" data-epg-streams>
 <button class="streambutton" onclick="showStream(1)">Stream 1</button>
 <button class="streambutton" onclick="showStream(2)">Stream 2</button>
+<button class="streambutton" onclick="showStream(3)">Stream 3</button>
+<button class="streambutton" onclick="showStream(4)">Stream 4</button>
+<button class="streambutton" onclick="showStream(5)">Stream 5</button>
 </div>
 <script data-epg-streams>
 function showStream(n) {        // this page again, playing stream n (kept for this tab; ?stream=n in the address works too)

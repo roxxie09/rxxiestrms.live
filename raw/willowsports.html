@@ -8,7 +8,7 @@
 -->
 <html lang="en">
 <head>
-<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/0bftapixow/out/v1/a435ed7a00f947deb4369b46d8f2fb70/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://abfjk4haaaaaaaamkitc5445rybm6.bia-cf.live.pv-cdn.net/iad-nitro/live/clients/dash/enc/0bftapixow/out/v1/a435ed7a00f947deb4369b46d8f2fb70/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://live-pv-ta.amazon.fastly-edge.com/lhr-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}];
+<script data-epg-links data-kind="keys">var EPG_LINKS = [{"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/0bftapixow/out/v1/a435ed7a00f947deb4369b46d8f2fb70/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://abfjk4haaaaaaaamkitc5445rybm6.bia-cf.live.pv-cdn.net/iad-nitro/live/clients/dash/enc/0bftapixow/out/v1/a435ed7a00f947deb4369b46d8f2fb70/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://live-pv-ta.amazon.fastly-edge.com/lhr-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}, {"u": "https://otte.cache.aiv-cdn.net/iad-nitro/live/clients/dash/enc/tll6uwepxa/out/v1/a7f67cbb33df46539312956427343886/cenc.mpd", "k": "290e09c837da78d5cd961978d390515c", "y": "b748836c71e6a4ca68ef5b5652db6247"}];
 var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.search), n = m ? parseInt(m[1], 10) : 0, k = 'epg-stream:' + location.pathname;
   try { if (n >= 1) sessionStorage.setItem(k, String(n)); else n = parseInt(sessionStorage.getItem(k) || '', 10); } catch (e) { n = n >= 1 ? n : 1; }
   return n >= 1 && n <= EPG_LINKS.length ? n - 1 : 0; })(), EPG_NOW = EPG_LINKS[EPG_PICK];</script>
@@ -521,6 +521,8 @@ var EPG_PICK = (function () { var m = /[?&](?:stream|link)=(\d+)/.exec(location.
 <button class="streambutton" onclick="showStream(2)">Stream 2</button>
 <button class="streambutton" onclick="showStream(3)">Stream 3</button>
 <button class="streambutton" onclick="showStream(4)">Stream 4</button>
+<button class="streambutton" onclick="showStream(5)">Stream 5</button>
+<button class="streambutton" onclick="showStream(6)">Stream 6</button>
 </div>
 <script data-epg-streams>
 function showStream(n) {        // this page again, playing stream n (kept for this tab; ?stream=n in the address works too)
