@@ -293,6 +293,52 @@
     var phone = window.matchMedia ? window.matchMedia('(max-width: 576px)') : null;
     var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+    // ---- your place: open a channel, then come back (Back, or a refresh) and the guide is where you left it: as far
+    // down, at the same time, the same show picked, the same search. Typing the address (or a link here) starts at the top.
+    var back = null;
+    try {
+      var navEntry = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+      var how = navEntry ? navEntry.type : performance.navigation ? { 1: 'reload', 2: 'back_forward' }[performance.navigation.type] : '';
+      if (how === 'back_forward' || how === 'reload') back = JSON.parse(sessionStorage.getItem('hubView') || 'null');
+    } catch (e) { back = null; }
+    if (!back || typeof back !== 'object' || back.path !== location.pathname || typeof back.y !== 'number') back = null;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';     // (the guide isn't there yet when the browser would)
+    if (back && typeof back.q === 'string') search.value = back.q;
+    if (back && back.sel && typeof back.sel.name === 'string') sel = { name: back.sel.name, start: typeof back.sel.start === 'number' ? back.sel.start : null };
+    function saveView() {
+      if (!CHANNELS.length || grid.hidden) return;
+      var y = grid.scrollTop, head = inner.querySelector('.tg-head').offsetHeight, row = null;
+      for (var i = 0; i < ROWS.length && !row; i++) {     // the first channel showing at the top, and where it is
+        var li = ROWS[i];
+        if (!li.hidden && li.offsetTop + li.offsetHeight > y + head) row = { name: li._n, off: li.offsetTop - y };
+      }
+      try {
+        sessionStorage.setItem('hubView', JSON.stringify({ path: location.pathname, y: y, row: row, t: T0 + grid.scrollLeft / PPM * 60,
+          win: window.scrollY, q: search.value, sel: sel }));
+      } catch (e) { /* private mode, or full: fine */ }
+    }
+    function restoreView() {
+      var v = back;
+      back = null;
+      if (!v || grid.hidden) return;
+      if (v.sel && typeof v.sel.name === 'string') {      // the show you'd picked; if it's over, what's on now on that channel
+        var li = ROWS.filter(function (r) { return r._n === v.sel.name && !r.hidden; })[0], b = null;
+        if (li) li._cells.forEach(function (c) { if (!b && (v.sel.start === null ? !c._s : c._s && c._s[0] === v.sel.start)) b = c; });
+        if (!b && li) b = li.querySelector('.tg-cell.now');
+        if (b && !b.classList.contains('sel')) { shown = null; select(b); }
+        fitGrid();
+      }
+      if (typeof v.t === 'number') {                      // the same time at the left edge (now, if that time is over)
+        growTo(v.t + 12 * 3600);
+        grid.scrollLeft = Math.max(0, px(Math.max(v.t, T0)));
+      }
+      var row = v.row && typeof v.row.name === 'string' ? ROWS.filter(function (r) { return r._n === v.row.name && !r.hidden; })[0] : null;
+      grid.scrollTop = row && typeof v.row.off === 'number' ? row.offsetTop - v.row.off : v.y;
+      if (typeof v.win === 'number') window.scrollTo(0, v.win);
+      pinTitles();
+    }
+    window.addEventListener('pagehide', saveView);
+
     function niceName(n) {
       if (AUTO && AUTO.names && typeof AUTO.names[n] === 'string') return AUTO.names[n];
       if (NAMES[n]) return NAMES[n];
@@ -1134,6 +1180,7 @@
         setInterval(function () { getJSON('/imgs/channels/auto/epg.json').then(function (j) { if (j) { useEpg(j); render(); } }); },
           10 * 60 * 1000);
         if (search.value.trim()) applySearch();
+        restoreView();
       })
       .catch(function () {
         msg.textContent = "Couldn't load the channel list. Try refreshing the page.";
