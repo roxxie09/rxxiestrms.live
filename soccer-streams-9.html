@@ -172,7 +172,7 @@
 <div class="fullplayer">
 <div id="playerContainer"></div>
 <div class="streamchanger">
-<button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer('https://roxiestreams.info/247/tnt1')">Stream 1 (PC)</button>
+<button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer('https://roxiestreams.info/raw/tnt1')">Stream 1 (PC)</button>
 <button class="streambutton" onclick="showPlayer('clappr', getRandomStream('tnt.m3u8', 'admin2'))">Stream 2</button>
 </div>
 <div class="embedchat">
@@ -197,7 +197,7 @@ var clapprPlayer;
 var currentChat = 'yt';
 var domains = [];
 var subdomain = 'admin2';  // Edit this per HTML file
-var pcStreamUrl = 'https://roxiestreams.info/247/tnt1';
+var pcStreamUrl = 'https://roxiestreams.info/raw/tnt1';
 
 function isMobileDevice() {
   var ua = navigator.userAgent || '';
