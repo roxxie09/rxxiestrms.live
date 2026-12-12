@@ -11,8 +11,8 @@ for filename in os.listdir(folder):
         with open(filepath, 'r', encoding='utf-8') as file:
             content = file.read()
 
-        # Replace all instances of "s6DzvE2uwN" with "DT9g7K3ZSM"
-        updated_content = content.replace("s6DzvE2uwN", "DT9g7K3ZSM")
+        # Replace all instances of "temp2" with "admin2"
+        updated_content = content.replace("temp2", "admin2")
 
         # Write the changes back to the file
         with open(filepath, 'w', encoding='utf-8') as file:
