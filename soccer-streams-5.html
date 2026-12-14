@@ -173,7 +173,7 @@
 <div id="playerContainer"></div>
 <div class="streamchanger">
 <button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer(pcStreamUrl)">Stream 1 (PC)</button>
-<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('main.m3u8', 'admin2'))">Stream 2</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('main.m3u8', 'tedesco'))">Stream 2</button>
 <button class="streambutton" onclick="showPlayer('clappr', getRandomStream('usa.m3u8', 'admin2'))">Stream 3</button>
 </div>
 <div class="embedchat">
@@ -197,7 +197,7 @@
 var clapprPlayer;
 var currentChat = 'yt';
 var domains = [];
-var subdomain = 'admin2';  // Edit this per HTML file
+var subdomain = 'tedesco';  // Edit this per HTML file
 var pcStreamUrl = 'https://roxiestreams.info/raw/fubosportsca';  // PC-only raw stream (Stream 1)
 
 function isMobileDevice() {
@@ -232,7 +232,7 @@ fetch('domainsz77.txt')
     }
   });
 
-function getRandomStream(streamPath, subdomain = 'admin2') {
+function getRandomStream(streamPath, subdomain = 'tedesco') {
   if (domains.length === 0) {
     return `https://${subdomain}.shadow-ran.online/${streamPath}`; // Fallback
   }
