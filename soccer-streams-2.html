@@ -173,8 +173,8 @@
 <div id="playerContainer"></div>
 <div class="streamchanger">
 <button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer(pcStreamUrl)">Stream 1 (PC EN)</button>
-<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('beines.m3u8', 'tedesco'))">Stream 2 (ES)</button>
-<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('bein.m3u8', 'tedesco'))">Stream 3 (EN)</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('beines.m3u8', 'admin'))">Stream 2 (ES)</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('bein.m3u8', 'admin'))">Stream 3 (EN)</button>
 </div>
 <div class="embedchat">
 <div class="chat-header">
@@ -197,7 +197,7 @@
 var clapprPlayer;
 var currentChat = 'yt';
 var domains = [];
-var subdomain = 'tedesco';  // Edit this per HTML file
+var subdomain = 'admin';  // Edit this per HTML file
 var pcStreamUrl = 'https://roxiestreams.info/raw/beines';  // PC-only raw stream (Stream 1)
 
 function isMobileDevice() {
@@ -232,7 +232,7 @@ fetch('domainsz77.txt')
     }
   });
 
-function getRandomStream(streamPath, subdomain = 'tedesco') {
+function getRandomStream(streamPath, subdomain = 'admin') {
   if (domains.length === 0) {
     return `https://${subdomain}.shadow-ran.online/${streamPath}`; // Fallback
   }
