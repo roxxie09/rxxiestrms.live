@@ -1,182 +1,114 @@
-import sys
-from datetime import datetime
+"""Update nba.html with a day's NBA and WNBA games.
 
-import pytz
+The schedule comes straight from ESPN's public scoreboard feed, so there's no
+page source to paste anywhere.
+
+    python nba.py             today's games (from 9 PM Pacific on: tomorrow's)
+    python nba.py 12-25-26    a specific day (12-25-2026 and 2026-12-25 work too)
+"""
+
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
 from bs4 import BeautifulSoup
 
 
-TEAM_NAME_MAP = {
-    "Atlanta": "Atlanta Hawks",
-    "Boston": "Boston Celtics",
-    "Brooklyn": "Brooklyn Nets",
-    "Charlotte": "Charlotte Hornets",
-    "Chicago": "Chicago Bulls",
-    "Cleveland": "Cleveland Cavaliers",
-    "Dallas": "Dallas Mavericks",
-    "Denver": "Denver Nuggets",
-    "Detroit": "Detroit Pistons",
-    "Golden State": "Golden State Warriors",
-    "Houston": "Houston Rockets",
-    "Indiana": "Indiana Pacers",
-    "LA": "Los Angeles Clippers",
-    "L.A.": "Los Angeles Lakers",
+HTML_PATH = Path(__file__).resolve().parent / "nba.html"
+
+ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/{league}/scoreboard"
+
+PACIFIC = ZoneInfo("America/Los_Angeles")
+
+# With no date typed, running at or after this hour (Pacific time) gets
+# tomorrow's games instead of today's, since tonight's are over by then.
+NEXT_DAY_FROM_HOUR = 21
+
+# ESPN already gives full team names. This only lists the ones the site shows
+# differently from ESPN.
+TEAM_NAME_OVERRIDES = {
     "LA Clippers": "Los Angeles Clippers",
-    "Los Angeles": "Los Angeles Lakers",
-    "Memphis": "Memphis Grizzlies",
-    "Miami": "Miami Heat",
-    "Milwaukee": "Milwaukee Bucks",
-    "Minnesota": "Minnesota Timberwolves",
-    "New Orleans": "New Orleans Pelicans",
-    "New York": "New York Knicks",
-    "Oklahoma City": "Oklahoma City Thunder",
-    "Orlando": "Orlando Magic",
-    "Philadelphia": "Philadelphia 76ers",
-    "Phoenix": "Phoenix Suns",
-    "Portland": "Portland Trail Blazers",
-    "Sacramento": "Sacramento Kings",
-    "San Antonio": "San Antonio Spurs",
-    "Toronto": "Toronto Raptors",
-    "Utah": "Utah Jazz",
-    "Washington": "Washington Wizards",
 }
 
-WNBA_TEAM_NAME_MAP = {
-    "Atlanta": "Atlanta Dream",
-    "Chicago": "Chicago Sky",
-    "Connecticut": "Connecticut Sun",
-    "Dallas": "Dallas Wings",
-    "Golden State": "Golden State Valkyries",
-    "Indiana": "Indiana Fever",
-    "Las Vegas": "Las Vegas Aces",
-    "Los Angeles": "Los Angeles Sparks",
-    "Minnesota": "Minnesota Lynx",
-    "New York": "New York Liberty",
-    "Phoenix": "Phoenix Mercury",
-    "Portland": "Portland Fire",
-    "Seattle": "Seattle Storm",
-    "Toronto": "Toronto Tempo",
-    "Washington": "Washington Mystics",
-}
+# These games aren't being played, so they don't get a row or a stream link.
+SKIP_STATUSES = {"STATUS_POSTPONED", "STATUS_CANCELED"}
 
 
-def get_full_team_name(name):
-    return TEAM_NAME_MAP.get(name, name)
-
-
-def get_full_wnba_team_name(name):
-    return WNBA_TEAM_NAME_MAP.get(name, name)
-
-
-def convert_et_to_pdt(time_str, date_obj):
-    eastern = pytz.timezone("US/Eastern")
-    pacific = pytz.timezone("US/Pacific")
-    dt_str = f"{date_obj.strftime('%Y-%m-%d')} {time_str}"
-    naive_dt = datetime.strptime(dt_str, "%Y-%m-%d %I:%M %p")
-    eastern_dt = eastern.localize(naive_dt)
-    pacific_dt = eastern_dt.astimezone(pacific)
-    return pacific_dt.strftime("%I:%M %p").lstrip("0")
-
-
-def fetch_nba_games_for_date_from_file(html_file_path, date=None):
-    if date is None:
-        date = datetime.now()
-
-    date_str = date.strftime("%A, %B %d, %Y").replace(" 0", " ").strip()
-
-    with open(html_file_path, encoding="utf-8") as f:
-        soup = BeautifulSoup(f, "html.parser")
-
-    schedule_sections = soup.select("div.ScheduleTables")
-    for section in schedule_sections:
-        date_title = section.select_one(".Table__Title")
-        if not date_title:
-            continue
-        if not date_title.get_text(strip=True).startswith(date_str):
-            continue
-
-        table = section.find("table")
-        if not table:
-            return []
-
-        games = []
-        for row in table.select("tr.Table__TR"):
-            away_span = row.select_one("td.events__col span.Table__Team")
-            home_span = row.select_one("td.colspan__col span.Table__Team")
-            time_cell = row.select_one("td.date__col")
-
-            if not (away_span and home_span and time_cell):
-                continue
-
-            away_name = get_full_team_name(away_span.get_text(strip=True))
-            home_name = get_full_team_name(home_span.get_text(strip=True))
-            game_time_et = time_cell.get_text(strip=True)
-
+def pick_day(args):
+    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
+    if args:
+        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
             try:
-                game_time = convert_et_to_pdt(game_time_et, date)
+                return datetime.strptime(args[0], fmt).date()
             except ValueError:
-                game_time = game_time_et or "TBD"
+                pass
+        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 12-25-26, 12-25-2026 or 2026-12-25.")
 
-            display_time = f"{date.strftime('%B %d, %Y').replace(' 0', ' ')} {game_time}"
-            games.append(
-                {
-                    "event": f"{away_name} vs {home_name}",
-                    "display_time": display_time,
-                }
-            )
-        return games
-
-    return []
+    now = datetime.now(PACIFIC)
+    if now.hour >= NEXT_DAY_FROM_HOUR:
+        now += timedelta(days=1)
+    return now.date()
 
 
-def fetch_wnba_games_for_date_from_file(html_file_path, date=None):
-    if date is None:
-        date = datetime.now()
+def format_day(day):
+    """'December 18, 2026'"""
+    return f"{day:%B} {day.day}, {day.year}"
 
-    date_str = date.strftime("%A, %B %d, %Y").replace(" 0", " ").strip()
 
-    with open(html_file_path, encoding="utf-8") as f:
-        soup = BeautifulSoup(f, "html.parser")
+def count(games, label):
+    """'12 NBA games', '1 NBA game', '0 NBA games'"""
+    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
 
-    schedule_sections = soup.select("div.ScheduleTables")
-    for section in schedule_sections:
-        date_title = section.select_one(".Table__Title")
-        if not date_title:
+
+def print_games(league, games):
+    print(f"\n{league}: {count(games, 'game')}")
+    for game in games:
+        print(f"  {game['display_time']:<28}{game['event']}")
+
+
+def team_name(team):
+    name = team.get("displayName") or team.get("shortDisplayName") or "TBD"
+    return TEAM_NAME_OVERRIDES.get(name, name)
+
+
+def fetch_games(league, day):
+    """Get one day's games for league ("nba" or "wnba") from ESPN, earliest first.
+
+    Start times are Pacific, like 'December 18, 2026 4:00 PM', which is what
+    countdownfinal3.js expects.
+    """
+    response = requests.get(
+        ESPN_SCOREBOARD_URL.format(league=league),
+        params={"dates": day.strftime("%Y%m%d")},
+        timeout=20,
+    )
+    response.raise_for_status()
+
+    games = []
+    # ESPN's dates all use the same format, so sorting the text sorts by time.
+    # Games at the same time keep ESPN's order.
+    for event in sorted(response.json().get("events", []), key=lambda event: event["date"]):
+        competition = (event.get("competitions") or [{}])[0]
+        sides = {c.get("homeAway"): c.get("team", {}) for c in competition.get("competitors", [])}
+        if "home" not in sides or "away" not in sides:
             continue
-        if not date_title.get_text(strip=True).startswith(date_str):
+        matchup = f"{team_name(sides['away'])} vs {team_name(sides['home'])}"
+
+        status = event.get("status", {}).get("type", {}).get("name", "")
+        if status in SKIP_STATUSES:
+            print(f"  Skipping {matchup} ({status.replace('STATUS_', '').lower()})")
             continue
 
-        table = section.find("table")
-        if not table:
-            return []
+        if competition.get("timeValid", True):
+            start = datetime.fromisoformat(event["date"].replace("Z", "+00:00")).astimezone(PACIFIC)
+            display_time = f"{format_day(start)} {start.strftime('%I:%M %p').lstrip('0')}"
+        else:
+            display_time = f"{format_day(day)} TBD"
 
-        games = []
-        for row in table.select("tr.Table__TR"):
-            away_span = row.select_one("td.events__col span.Table__Team")
-            home_span = row.select_one("td.colspan__col span.Table__Team")
-            time_cell = row.select_one("td.date__col")
-
-            if not (away_span and home_span and time_cell):
-                continue
-
-            away_name = get_full_wnba_team_name(away_span.get_text(strip=True))
-            home_name = get_full_wnba_team_name(home_span.get_text(strip=True))
-            game_time_et = time_cell.get_text(strip=True)
-
-            try:
-                game_time = convert_et_to_pdt(game_time_et, date)
-            except ValueError:
-                game_time = game_time_et or "TBD"
-
-            display_time = f"{date.strftime('%B %d, %Y').replace(' 0', ' ')} {game_time}"
-            games.append(
-                {
-                    "event": f"{away_name} vs {home_name}",
-                    "display_time": display_time,
-                }
-            )
-        return games
-
-    return []
+        games.append({"event": matchup, "display_time": display_time})
+    return games
 
 
 def build_league_section(soup, title_text, games, stream_prefix):
@@ -230,13 +162,11 @@ def update_combined_games_in_html(html_path, nba_games, wnba_games):
 
     main_table = soup.find("table", id="eventsTable") or soup.find("table", class_="schedule-table")
     if main_table is None:
-        print("Could not find table with id='eventsTable'")
-        return
+        sys.exit(f"Couldn't find the NBA games table in {html_path.name}, so it was not changed.")
 
     main_tbody = main_table.find("tbody")
     if main_tbody is None:
-        print("Could not find tbody under eventsTable")
-        return
+        sys.exit(f"Couldn't find the NBA games table body in {html_path.name}, so it was not changed.")
 
     for tr in list(main_tbody.find_all("tr")):
         tr.decompose()
@@ -280,37 +210,23 @@ def update_combined_games_in_html(html_path, nba_games, wnba_games):
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(str(soup.prettify(formatter="minimal")))
 
-    print(f"Updated NBA and WNBA games in {html_path}")
+
+def main():
+    day = pick_day(sys.argv[1:])
+    print(f"Getting NBA and WNBA games for {day:%A}, {format_day(day)} from ESPN...")
+
+    try:
+        nba_games = fetch_games("nba", day)
+        wnba_games = fetch_games("wnba", day)
+    except (requests.RequestException, KeyError, ValueError) as error:
+        sys.exit(f"Couldn't get the schedule from ESPN, so {HTML_PATH.name} was not changed.\n  {error}")
+
+    print_games("NBA", nba_games)
+    print_games("WNBA", wnba_games)
+
+    update_combined_games_in_html(HTML_PATH, nba_games, wnba_games)
+    print(f"\nAdded {count(nba_games, 'NBA game')} and {count(wnba_games, 'WNBA game')} to {HTML_PATH.name}.")
 
 
 if __name__ == "__main__":
-    nba_html_path = r"G:\MY LEGIT EVERYTRHING FOLDER\RANDOM\rxxiestrms.live\nba.html"
-
-    if len(sys.argv) > 1:
-        date_str = sys.argv[1]
-        date_formats = ["%Y-%m-%d", "%m-%d-%y", "%m-%d-%Y"]
-        input_date = None
-
-        for fmt in date_formats:
-            try:
-                input_date = datetime.strptime(date_str, fmt)
-                break
-            except ValueError:
-                pass
-
-        if input_date is None:
-            print("Invalid date format. Defaulting to today.")
-            input_date = datetime.now()
-    else:
-        input_date = datetime.now()
-
-    nba_source_path = "nba.txt"
-    wnba_source_path = "nba2.txt"
-
-    nba_schedule = fetch_nba_games_for_date_from_file(nba_source_path, input_date)
-    wnba_schedule = fetch_wnba_games_for_date_from_file(wnba_source_path, input_date)
-
-    if nba_schedule or wnba_schedule:
-        update_combined_games_in_html(nba_html_path, nba_schedule, wnba_schedule)
-    else:
-        print(f"No NBA or WNBA games found for {input_date.strftime('%B %d, %Y')}.")
+    main()

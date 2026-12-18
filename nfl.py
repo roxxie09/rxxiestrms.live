@@ -1,134 +1,120 @@
+"""Update nfl.html with a day's NFL and college football games.
+
+The schedule comes straight from ESPN's public scoreboard feed, so there's no
+page source to paste anywhere.
+
+    python nfl.py             today's games (from 9 PM Pacific on: tomorrow's)
+    python nfl.py 12-20-26    a specific day (12-20-2026 and 2026-12-20 work too)
+"""
+
 from __future__ import annotations
 
-import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import requests
 from bs4 import BeautifulSoup
 
-NFL_TEAM_SLUG_MAP = {
-    "arizona-cardinals": "Arizona Cardinals",
-    "atlanta-falcons": "Atlanta Falcons",
-    "baltimore-ravens": "Baltimore Ravens",
-    "buffalo-bills": "Buffalo Bills",
-    "carolina-panthers": "Carolina Panthers",
-    "chicago-bears": "Chicago Bears",
-    "cincinnati-bengals": "Cincinnati Bengals",
-    "cleveland-browns": "Cleveland Browns",
-    "dallas-cowboys": "Dallas Cowboys",
-    "denver-broncos": "Denver Broncos",
-    "detroit-lions": "Detroit Lions",
-    "green-bay-packers": "Green Bay Packers",
-    "houston-texans": "Houston Texans",
-    "indianapolis-colts": "Indianapolis Colts",
-    "jacksonville-jaguars": "Jacksonville Jaguars",
-    "kansas-city-chiefs": "Kansas City Chiefs",
-    "las-vegas-raiders": "Las Vegas Raiders",
-    "los-angeles-chargers": "Los Angeles Chargers",
-    "los-angeles-rams": "Los Angeles Rams",
-    "miami-dolphins": "Miami Dolphins",
-    "minnesota-vikings": "Minnesota Vikings",
-    "new-england-patriots": "New England Patriots",
-    "new-orleans-saints": "New Orleans Saints",
-    "new-york-giants": "New York Giants",
-    "new-york-jets": "New York Jets",
-    "philadelphia-eagles": "Philadelphia Eagles",
-    "pittsburgh-steelers": "Pittsburgh Steelers",
-    "san-francisco-49ers": "San Francisco 49ers",
-    "seattle-seahawks": "Seattle Seahawks",
-    "tampa-bay-buccaneers": "Tampa Bay Buccaneers",
-    "tennessee-titans": "Tennessee Titans",
-    "washington-commanders": "Washington Commanders",
-}
+HTML_PATH = Path(__file__).resolve().parent / "nfl.html"
 
-EASTERN = ZoneInfo("America/New_York")
+ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/football/{league}/scoreboard"
+
+# ESPN's group for every FBS (Division I-A) game, which is what ESPN's college
+# football schedule page lists.
+FBS_GROUP = 80
+
 PACIFIC = ZoneInfo("America/Los_Angeles")
 
+# With no date typed, running at or after this hour (Pacific time) gets
+# tomorrow's games instead of today's, since tonight's are over by then.
+NEXT_DAY_FROM_HOUR = 21
 
-def parse_cli_date(value: str) -> datetime:
-    for fmt in ("%Y-%m-%d", "%m-%d-%Y", "%m-%d-%y"):
-        try:
-            return datetime.strptime(value, fmt)
-        except ValueError:
-            pass
-    raise ValueError("Use YYYY-MM-DD, MM-DD-YYYY, or MM-DD-YY.")
+# These games aren't being played, so they don't get a row or a stream link.
+SKIP_STATUSES = {"STATUS_POSTPONED", "STATUS_CANCELED"}
 
 
-def strip_ranking(value: str) -> str:
-    """Remove a leading ranking, such as '5 Texas' -> 'Texas'."""
-    return re.sub(r"^\s*\d+\s+", "", value).strip()
+def pick_day(args: list[str]):
+    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
+    if args:
+        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(args[0], fmt).date()
+            except ValueError:
+                pass
+        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 12-20-26, 12-20-2026 or 2026-12-20.")
+
+    now = datetime.now(PACIFIC)
+    if now.hour >= NEXT_DAY_FROM_HOUR:
+        now += timedelta(days=1)
+    return now.date()
 
 
-def get_team_name(team_cell) -> str:
-    """Get a team name without ESPN's @ / v marker or ranking number."""
-    at_marker = team_cell.select_one("span.at")
-    if at_marker is not None:
-        at_marker.decompose()
-
-    link = team_cell.select_one("a[href*='/nfl/team/_/name/']")
-    if link is not None:
-        slug = link.get("href", "").rstrip("/").split("/")[-1]
-        return NFL_TEAM_SLUG_MAP.get(slug, strip_ranking(link.get_text(" ", strip=True)))
-
-    return strip_ranking(team_cell.get_text(" ", strip=True).lstrip("@").lstrip("v").strip())
+def format_day(day) -> str:
+    """'Dec 18, 2026'"""
+    return f"{day:%b} {day.day}, {day.year}"
 
 
-def convert_et_to_pt(time_str: str, game_date: datetime) -> str:
-    naive = datetime.strptime(
-        f"{game_date:%Y-%m-%d} {time_str}",
-        "%Y-%m-%d %I:%M %p",
-    )
-    pacific_time = naive.replace(tzinfo=EASTERN).astimezone(PACIFIC)
-    return pacific_time.strftime("%I:%M %p").lstrip("0")
+def count(games: list[dict], label: str) -> str:
+    """'12 NFL games', '1 NFL game', '0 NFL games'"""
+    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
 
 
-def normalise_date_title(value: str) -> str:
-    """Make 'September 3' and 'September 03' compare as the same date."""
-    return " ".join(value.replace(" 0", " ").split())
+def print_games(league: str, games: list[dict]) -> None:
+    print(f"\n{league}: {count(games, 'game')}")
+    for game in games:
+        print(f"  {game['display_time']:<28}{game['event']}")
 
 
-def find_schedule_table(soup: BeautifulSoup, target_date: datetime):
-    target_title = normalise_date_title(target_date.strftime("%A, %B %d, %Y"))
+def fetch_games(league: str, day) -> list[dict]:
+    """Get one day's games for league ("nfl" or "college-football") from ESPN, earliest first.
 
-    for title in soup.select("div.Table__Title"):
-        if normalise_date_title(title.get_text(" ", strip=True)) != target_title:
+    NFL teams get their full names ("Green Bay Packers"). College teams get the
+    school names ESPN's schedule page shows ("Texas Tech"). Start times are
+    Pacific, like 'Dec 20, 2026 10:00 AM'.
+    """
+    params = {"dates": day.strftime("%Y%m%d")}
+    if league == "college-football":
+        params.update(groups=FBS_GROUP, limit=500)
+    response = requests.get(ESPN_SCOREBOARD_URL.format(league=league), params=params, timeout=20)
+    response.raise_for_status()
+
+    name_field = "displayName" if league == "nfl" else "location"
+
+    def team_name(team: dict) -> str:
+        return team.get(name_field) or team.get("displayName") or "TBD"
+
+    games = []
+    # ESPN's dates all use the same format, so sorting the text sorts by time.
+    # Games at the same time keep ESPN's order.
+    for event in sorted(response.json().get("events", []), key=lambda event: event["date"]):
+        competition = (event.get("competitions") or [{}])[0]
+        sides = {c.get("homeAway"): c.get("team", {}) for c in competition.get("competitors", [])}
+        if "home" not in sides or "away" not in sides:
+            continue
+        matchup = f"{team_name(sides['away'])} vs {team_name(sides['home'])}"
+
+        status = event.get("status", {}).get("type", {}).get("name", "")
+        if status in SKIP_STATUSES:
+            print(f"  Skipping {matchup} ({status.replace('STATUS_', '').lower()})")
             continue
 
-        schedule_section = title.find_parent("div", class_="ScheduleTables")
-        if schedule_section is not None:
-            table = schedule_section.select_one("table.Table")
-            if table is not None:
-                return table
+        if competition.get("timeValid", True):
+            start = datetime.fromisoformat(event["date"].replace("Z", "+00:00")).astimezone(PACIFIC)
+            display_time = f"{format_day(start)} {start.strftime('%I:%M %p').lstrip('0')}"
+        else:
+            display_time = f"{format_day(day)} TBD"
 
-        wrapper = title.find_next_sibling("div")
-        if wrapper is not None:
-            table = wrapper.select_one("table.Table")
-            if table is not None:
-                return table
+        broadcasts = []
+        for broadcast in competition.get("broadcasts", []):
+            for name in broadcast.get("names", []):
+                name = " ".join((name or "").split())
+                if name and name not in broadcasts:
+                    broadcasts.append(name)
 
-    return None
-
-
-def get_broadcast_names(row) -> list[str]:
-    """Return all visible broadcast/network names in ESPN's TV cell."""
-    broadcast_cell = row.select_one("td.broadcast__col")
-    if broadcast_cell is None:
-        return []
-
-    names = []
-    for node in broadcast_cell.select(".network-name, img[alt]"):
-        value = node.get("alt") if node.name == "img" else node.get_text(" ", strip=True)
-        value = " ".join((value or "").split())
-        if value and value not in names:
-            names.append(value)
-
-    if names:
-        return names
-
-    fallback = " ".join(broadcast_cell.get_text(" ", strip=True).split())
-    return [fallback] if fallback else []
+        games.append({"event": matchup, "display_time": display_time, "broadcasts": broadcasts})
+    return games
 
 
 def is_excluded_cfb_broadcast(broadcasts: list[str]) -> bool:
@@ -167,58 +153,6 @@ def reusable_broadcast_key(broadcasts: list[str]) -> str | None:
         if not is_plus_feed:
             return " ".join(network.upper().split())
     return None
-
-
-def fetch_games_for_date(
-    source_html_path: Path,
-    target_date: datetime,
-    exclude_cfb_unstreamable_games: bool = False,
-) -> list[dict]:
-    with source_html_path.open(encoding="utf-8") as file:
-        soup = BeautifulSoup(file, "html.parser")
-
-    table = find_schedule_table(soup, target_date)
-    if table is None:
-        return []
-
-    tbody = table.find("tbody")
-    if tbody is None:
-        return []
-
-    games = []
-    for row in tbody.find_all("tr", recursive=False):
-        cols = row.find_all("td", recursive=False)
-        if len(cols) < 3:
-            continue
-
-        broadcasts = get_broadcast_names(row)
-        if exclude_cfb_unstreamable_games and is_excluded_cfb_broadcast(broadcasts):
-            continue
-
-        away_team = get_team_name(cols[0])
-        home_team = get_team_name(cols[1])
-        time_text = cols[2].get_text(" ", strip=True)
-
-        if not away_team or not home_team:
-            continue
-
-        try:
-            pacific_time = convert_et_to_pt(time_text, target_date)
-        except ValueError:
-            pacific_time = time_text or "TBD"
-
-        games.append(
-            {
-                "event": f"{away_team} vs {home_team}",
-                "display_time": (
-                    f"{target_date.strftime('%b')} {target_date.day}, "
-                    f"{target_date.year} {pacific_time}"
-                ),
-                "broadcasts": broadcasts,
-            }
-        )
-
-    return games
 
 
 def assign_ncaa_stream_numbers(cfb_games: list[dict]) -> None:
@@ -301,7 +235,7 @@ def update_games_in_html(
 
     nfl_table = soup.find("table", id="eventsTable")
     if nfl_table is None:
-        raise RuntimeError("Could not find table id='eventsTable' in the output HTML.")
+        sys.exit(f"Couldn't find the table with id='eventsTable' in {output_html_path.name}, so it was not changed.")
 
     nfl_tbody = nfl_table.find("tbody")
     if nfl_tbody is None:
@@ -337,44 +271,25 @@ def update_games_in_html(
 
 
 def main() -> None:
-    script_dir = Path(__file__).resolve().parent
-    nfl_source_path = script_dir / "nfl.txt"
-    cfb_source_path = script_dir / "nfl2.txt"
-
-    output_html_path = Path(
-        r"G:\MY LEGIT EVERYTRHING FOLDER\RANDOM\rxxiestrms.live\nfl.html"
-    )
+    day = pick_day(sys.argv[1:])
+    print(f"Getting NFL and college football games for {day:%A}, {day:%B} {day.day}, {day.year} from ESPN...")
 
     try:
-        target_date = parse_cli_date(sys.argv[1]) if len(sys.argv) > 1 else datetime.now()
-    except ValueError as exc:
-        print(f"Invalid date: {exc}")
-        sys.exit(1)
+        nfl_games = fetch_games("nfl", day)
+        all_cfb_games = fetch_games("college-football", day)
+    except (requests.RequestException, KeyError, ValueError) as error:
+        sys.exit(f"Couldn't get the schedule from ESPN, so {HTML_PATH.name} was not changed.\n  {error}")
 
-    if not nfl_source_path.exists():
-        print(f"NFL source schedule file not found: {nfl_source_path}")
-        sys.exit(1)
+    cfb_games = [game for game in all_cfb_games if not is_excluded_cfb_broadcast(game["broadcasts"])]
+    left_off = len(all_cfb_games) - len(cfb_games)
 
-    if not cfb_source_path.exists():
-        print(f"CFB source schedule file not found: {cfb_source_path}")
-        sys.exit(1)
+    print_games("NFL", nfl_games)
+    print_games("College football", cfb_games)
+    if left_off:
+        print(f"  (left off {left_off} more that are ESPN+/SEC+/MW+ only or have no TV channel)")
 
-    if not output_html_path.exists():
-        print(f"Output HTML file not found: {output_html_path}")
-        sys.exit(1)
-
-    nfl_games = fetch_games_for_date(nfl_source_path, target_date)
-    cfb_games = fetch_games_for_date(
-        cfb_source_path,
-        target_date,
-        exclude_cfb_unstreamable_games=True,
-    )
-
-    update_games_in_html(output_html_path, nfl_games, cfb_games)
-
-    target_label = f"{target_date.strftime('%A, %B')} {target_date.day}, {target_date.year}"
-    print(f"Updated {len(nfl_games)} NFL game(s) for {target_label}.")
-    print(f"Updated {len(cfb_games)} CFB game(s) for {target_label}.")
+    update_games_in_html(HTML_PATH, nfl_games, cfb_games)
+    print(f"\nAdded {count(nfl_games, 'NFL game')} and {count(cfb_games, 'college football game')} to {HTML_PATH.name}.")
 
 
 if __name__ == "__main__":

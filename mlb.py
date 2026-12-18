@@ -1,76 +1,102 @@
-import requests
-from datetime import datetime, timedelta
-import pytz
-import platform
-from bs4 import BeautifulSoup
+"""Update mlb.html with a day's MLB games.
+
+The schedule comes straight from MLB's official stats feed.
+
+    python mlb.py             today's games (from 9 PM Pacific on: tomorrow's)
+    python mlb.py 7-4-26      a specific day (07-04-2026 and 2026-07-04 work too)
+"""
+
 import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
-def get_target_date_from_args_or_now():
-    pacific = pytz.timezone('US/Pacific')
-    if len(sys.argv) > 1:
-        raw = sys.argv[1]
-        for fmt in ('%m-%d-%y', '%m-%d-%Y'):
+import requests
+from bs4 import BeautifulSoup
+
+
+HTML_PATH = Path(__file__).resolve().parent / "mlb.html"
+
+MLB_SCHEDULE_URL = "https://statsapi.mlb.com/api/v1/schedule/games/"
+
+PACIFIC = ZoneInfo("America/Los_Angeles")
+
+# With no date typed, running at or after this hour (Pacific time) gets
+# tomorrow's games instead of today's, since tonight's are over by then.
+NEXT_DAY_FROM_HOUR = 21
+
+# These games aren't being played, so they don't get a row or a stream link.
+SKIP_STATES = {"Postponed", "Cancelled"}
+
+
+def pick_day(args):
+    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
+    if args:
+        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
             try:
-                dt = datetime.strptime(raw, fmt)
-                return dt.date()
+                return datetime.strptime(args[0], fmt).date()
             except ValueError:
+                pass
+        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 7-4-26, 07-04-2026 or 2026-07-04.")
+
+    now = datetime.now(PACIFIC)
+    if now.hour >= NEXT_DAY_FROM_HOUR:
+        now += timedelta(days=1)
+    return now.date()
+
+
+def format_day(day):
+    """'July 4, 2026'"""
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def count(games, label):
+    """'15 MLB games', '1 MLB game', '0 MLB games'"""
+    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
+
+
+def print_games(league, games):
+    print(f"\n{league}: {count(games, 'game')}")
+    for game in games:
+        print(f"  {game['display_time']:<28}{game['event']}")
+
+
+def fetch_games(day):
+    """Get one day's MLB games, in MLB's order.
+
+    Start times are Pacific, like 'July 4, 2026 04:05 PM', which is what
+    countdownfinal3.js expects.
+    """
+    response = requests.get(MLB_SCHEDULE_URL, params={"sportId": 1, "date": day.isoformat()}, timeout=20)
+    response.raise_for_status()
+
+    games = []
+    for game_date in response.json().get("dates", []):
+        for game in game_date.get("games", []):
+            away_team = game["teams"]["away"]["team"]["name"]
+            home_team = game["teams"]["home"]["team"]["name"]
+            matchup = f"{away_team} vs {home_team}"
+
+            state = game.get("status", {}).get("detailedState", "")
+            if state in SKIP_STATES:
+                print(f"  Skipping {matchup} ({state.lower()})")
                 continue
-        raise ValueError(f"Could not parse date argument: {raw}")
-    else:
-        now_pacific = datetime.now(pacific)
-        if 21 <= now_pacific.hour <= 23:
-            target_date = now_pacific + timedelta(days=1)
-        else:
-            target_date = now_pacific
-        return target_date.date()
 
-def fetch_mlb_games_for_today():
-    pacific = pytz.timezone('US/Pacific')
-    target_date = get_target_date_from_args_or_now()
-    today = target_date.strftime('%Y-%m-%d')
+            start = datetime.fromisoformat(game["gameDate"].replace("Z", "+00:00")).astimezone(PACIFIC)
+            games.append({"event": matchup, "display_time": f"{format_day(start)} {start:%I:%M %p}"})
+    return games
 
-    url = f'https://statsapi.mlb.com/api/v1/schedule/games/?sportId=1&date={today}'
-    response = requests.get(url)
-    data = response.json()
-    games = data.get('dates', [])
 
-    games_list = []
-    if platform.system() == 'Windows':
-        day_format = '%#d'
-    else:
-        day_format = '%-d'
-
-    for game_date in games:
-        for game in game_date.get('games', []):
-            teams = game['teams']
-            home_team = teams['home']['team']['name']
-            away_team = teams['away']['team']['name']
-            game_time_utc_str = game['gameDate']
-            game_time_utc = datetime.strptime(game_time_utc_str, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=pytz.utc)
-            game_time_pdt = game_time_utc.astimezone(pacific)
-
-            # Plain text in PDT — JS will localize it for each viewer
-            display_time = game_time_pdt.strftime(f'%B {day_format}, %Y %I:%M %p')
-
-            games_list.append({
-                'teams': f'{away_team} vs {home_team}',
-                'display_time': display_time,
-            })
-    return games_list
-
-def update_games_in_html(html_path='mlb.html'):
+def update_games_in_html(html_path, games):
     with open(html_path, 'r', encoding='utf-8') as f:
         soup = BeautifulSoup(f, 'html.parser')
 
-    games = fetch_mlb_games_for_today()
     table = soup.find('table', id='eventsTable')
     if table is None:
-        print("Could not find table with id='eventsTable'")
-        return
+        sys.exit(f"Couldn't find the table with id='eventsTable' in {html_path.name}, so it was not changed.")
     tbody = table.find('tbody')
     if tbody is None:
-        print("Could not find <tbody> under eventsTable")
-        return
+        sys.exit(f"Couldn't find the <tbody> under eventsTable in {html_path.name}, so it was not changed.")
 
     # Clear existing rows
     for tr in list(tbody.find_all('tr')):
@@ -83,7 +109,7 @@ def update_games_in_html(html_path='mlb.html'):
         # Event name cell
         td1 = soup.new_tag('td')
         a = soup.new_tag('a', href=stream_url)
-        a.string = game['teams']
+        a.string = game['event']
         td1.append(a)
         tr.append(td1)
 
@@ -103,7 +129,22 @@ def update_games_in_html(html_path='mlb.html'):
 
     with open(html_path, 'w', encoding='utf-8') as f:
         f.write(str(soup.prettify(formatter="minimal")))
-    print(f"Updated MLB games in {html_path}")
+
+
+def main():
+    day = pick_day(sys.argv[1:])
+    print(f"Getting MLB games for {day:%A}, {format_day(day)} from MLB...")
+
+    try:
+        games = fetch_games(day)
+    except (requests.RequestException, KeyError, ValueError) as error:
+        sys.exit(f"Couldn't get the schedule from MLB, so {HTML_PATH.name} was not changed.\n  {error}")
+
+    print_games("MLB", games)
+
+    update_games_in_html(HTML_PATH, games)
+    print(f"\nAdded {count(games, 'MLB game')} to {HTML_PATH.name}.")
+
 
 if __name__ == '__main__':
-    update_games_in_html('mlb.html')
+    main()

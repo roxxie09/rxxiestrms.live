@@ -1,9 +1,35 @@
-import subprocess
-import os
-from bs4 import BeautifulSoup
+"""Update march-madness.html with a day's NCAA men's tournament (March Madness) games.
+
+The schedule comes straight from ESPN's public scoreboard feed, so there's no
+page source to paste anywhere.
+
+    python march.py             today's games (from 9 PM Pacific on: tomorrow's)
+    python march.py 3-19-27     a specific day (03-19-2027 and 2027-03-19 work too)
+"""
+
+import sys
 from datetime import datetime, timedelta
-import pytz
-import re
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+from bs4 import BeautifulSoup
+
+HTML_PATH = Path(__file__).resolve().parent / "march-madness.html"
+
+ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"
+
+# ESPN's group for the NCAA men's tournament, First Four through the final.
+NCAA_TOURNAMENT_GROUP = 100
+
+PACIFIC = ZoneInfo("America/Los_Angeles")
+
+# With no date typed, running at or after this hour (Pacific time) gets
+# tomorrow's games instead of today's, since tonight's are over by then.
+NEXT_DAY_FROM_HOUR = 21
+
+# These games aren't being played, so they don't get a row or a stream link.
+SKIP_STATUSES = {"STATUS_POSTPONED", "STATUS_CANCELED"}
 
 TEAM_NAME_MAP = {
     'Prairie View A&M': 'Prairie View A&M Panthers',
@@ -12,130 +38,88 @@ TEAM_NAME_MAP = {
     'SMU': 'SMU Mustangs',
 }
 
-def get_full_team_name(name):
-    # Remove leading seed number like "16Prairie View A&M" -> "Prairie View A&M"
-    clean_name = re.sub(r'^\d+\s*', '', name).strip()
-    return TEAM_NAME_MAP.get(clean_name, clean_name)
 
-def convert_et_to_pst(time_str, date_obj):
-    eastern = pytz.timezone('US/Eastern')
-    pacific = pytz.timezone('US/Pacific')
-    dt_str = f"{date_obj.strftime('%Y-%m-%d')} {time_str}"
-    try:
-        naive_dt = datetime.strptime(dt_str, '%Y-%m-%d %I:%M %p')
-        eastern_dt = eastern.localize(naive_dt)
-        pacific_dt = eastern_dt.astimezone(pacific)
-        return pacific_dt.strftime('%I:%M %p').lstrip('0')
-    except:
-        return time_str
+def pick_day(args):
+    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
+    if args:
+        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(args[0], fmt).date()
+            except ValueError:
+                pass
+        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 3-19-27, 03-19-2027 or 2027-03-19.")
 
-def fetch_march_madness_games_for_date_from_file(html_file_path, date=None):
-    if date is None:
-        date = datetime.now().date()
-    date_str = date.strftime('%A, %B %d, %Y').replace(' 0', ' ')
+    now = datetime.now(PACIFIC)
+    if now.hour >= NEXT_DAY_FROM_HOUR:
+        now += timedelta(days=1)
+    return now.date()
 
-    print(f"Looking for date: '{date_str}'")
 
-    with open(html_file_path, 'r', encoding='utf-8') as f:
-        soup = BeautifulSoup(f, 'html.parser')
+def count(games, label):
+    """'16 March Madness games', '1 March Madness game'"""
+    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
 
-    # Date header in ESPN HTML
-    titles = soup.find_all('div', class_='Table__Title')
-    print(f"Found {len(titles)} Table__Title divs")
-    for t in titles:
-        print(f" - '{t.get_text(strip=True)}'")
 
-    # Container: <div class="ScheduleTables mb5 ScheduleTables--ncaam ScheduleTables--basketball">
-    schedule_containers = soup.find_all(
-        'div',
-        class_=lambda c: c and 'ScheduleTables--ncaam' in c
+def print_games(games):
+    print(f"\nMarch Madness: {count(games, 'game')}")
+    for game in games:
+        channel = f"  [{game['channel']}]" if game['channel'] else ""
+        print(f"  {game['time']:<28}{game['event']}{channel}")
+
+
+def get_full_team_name(team):
+    name = team.get('location') or team.get('displayName') or 'TBD'
+    return TEAM_NAME_MAP.get(name, name)
+
+
+def fetch_games(day):
+    """Get one day's NCAA tournament games from ESPN, earliest first.
+
+    Start times are Pacific, like 'March 19, 2026 9:15 AM'. Each game also keeps
+    its first TV channel, since games on the same channel share a stream link.
+    """
+    response = requests.get(
+        ESPN_SCOREBOARD_URL,
+        params={"dates": day.strftime("%Y%m%d"), "groups": NCAA_TOURNAMENT_GROUP, "limit": 500},
+        timeout=20,
     )
-    print(f"Found {len(schedule_containers)} ScheduleTables--ncaam containers")
+    response.raise_for_status()
 
-    for container in schedule_containers:
-        date_title = container.find('div', class_='Table__Title')
-        if not date_title:
+    games = []
+    # ESPN's dates all use the same format, so sorting the text sorts by time.
+    # Games at the same time keep ESPN's order.
+    for event in sorted(response.json().get("events", []), key=lambda event: event["date"]):
+        competition = (event.get("competitions") or [{}])[0]
+        sides = {c.get("homeAway"): c.get("team", {}) for c in competition.get("competitors", [])}
+        if "home" not in sides or "away" not in sides:
             continue
-        dt_text = date_title.get_text(strip=True)
-        print(f"Container title: '{dt_text}'")
+        matchup = f"{get_full_team_name(sides['away'])} vs {get_full_team_name(sides['home'])}"
 
-        if not dt_text.startswith(date_str):
+        status = event.get("status", {}).get("type", {}).get("name", "")
+        if status in SKIP_STATUSES:
+            print(f"  Skipping {matchup} ({status.replace('STATUS_', '').lower()})")
             continue
 
-        print("*** MATCHED container ***")
-        table = container.find('table', class_='Table')
-        if not table:
-            print("No table found in container")
-            continue
+        if competition.get("timeValid", True):
+            start = datetime.fromisoformat(event["date"].replace("Z", "+00:00")).astimezone(PACIFIC)
+            clock = start.strftime('%I:%M %p').lstrip('0')
+            start_text = f"{start:%B %d, %Y} {clock}"
+            end_text = f"{start + timedelta(days=1):%B %d, %Y} {clock}"
+        else:
+            start_text = f"{day:%B %d, %Y} TBD"
+            end_text = f"{day + timedelta(days=1):%B %d, %Y} TBD"
 
-        tbody = table.find('tbody', class_='Table__TBODY') or table.find('tbody')
-        rows = tbody.find_all('tr') if tbody else table.find_all('tr')
+        channels = [name for b in competition.get("broadcasts", []) for name in b.get("names", []) if name]
 
-        games = []
+        games.append({
+            'event': matchup,
+            'time': start_text,
+            'channel': channels[0].strip() if channels else '',
+            'countdown_start': start_text,
+            'countdown_end': end_text,
+        })
+    return games
 
-        for j, row in enumerate(rows):
-            classes = row.get('class', [])
-            print(f"Row {j} classes: {classes}")
-
-            # Skip pure note rows
-            if row.find('div', class_='gameNote'):
-                continue
-
-            # Away team
-            away_span = row.select_one('td.events__col div.matchTeams span.Table__Team.away')
-            # Home team: last Table__Team in local
-            home_span = None
-            home_team_spans = row.select('td.colspan__col div.local span.Table__Team')
-            if home_team_spans:
-                home_span = home_team_spans[-1]
-
-            # Time cell
-            time_cell = row.find('td', class_='date__col')
-            time_text = time_cell.get_text(strip=True) if time_cell else ''
-
-            # TV cell (broadcast column)
-            tv_cell = row.find('td', class_=lambda c: c and 'broadcast' in c)
-            channel = ''
-            if tv_cell:
-                name_div = tv_cell.find('div', class_='network-name')
-                if name_div:
-                    channel = name_div.get_text(strip=True)
-                else:
-                    img = tv_cell.find('img', alt=True)
-                    if img:
-                        channel = img['alt'].strip()
-                    else:
-                        channel = tv_cell.get_text(strip=True)
-
-            print(
-                f"  Away: {away_span.get_text(strip=True) if away_span else 'MISS'} | "
-                f"Home: {home_span.get_text(strip=True) if home_span else 'MISS'} | "
-                f"Time raw: '{time_text}' | TV: '{channel}'"
-            )
-
-            # Time can be "9:15 PM" or "LIVE"
-            m = re.search(r'(\d+:\d+\s*[AP]M)', time_text)
-            if not (away_span and home_span and m):
-                continue
-
-            away_name = get_full_team_name(away_span.get_text(strip=True))
-            home_name = get_full_team_name(home_span.get_text(strip=True))
-            game_time_et = m.group(1)
-            game_time_pst = convert_et_to_pst(game_time_et, date)
-
-            games.append({
-                'event': f"{away_name} vs {home_name}",
-                'time': f"{date.strftime('%B %d, %Y')} {game_time_pst}",
-                'channel': channel,
-                'countdown_start': f"{date.strftime('%B %d, %Y')} {game_time_pst}",
-                'countdown_end': f"{(date + timedelta(days=1)).strftime('%B %d, %Y')} {game_time_pst}",
-            })
-
-        print(f"Extracted {len(games)} games: {games}")
-        return games
-
-    print("No matching container found")
-    return []
 
 def append_or_replace_schedule(html_file_path, new_games, new_date):
     new_date_str = new_date.strftime('%B %d, %Y')
@@ -236,7 +220,6 @@ def append_or_replace_schedule(html_file_path, new_games, new_date):
 
                     tr.extend([td_event, td_time, td_countdown])
                     tbody.append(tr)
-                print(f"✅ Replaced {len(new_games)} games for {new_date_str}")
                 header_found = True
                 break
 
@@ -289,28 +272,24 @@ def append_or_replace_schedule(html_file_path, new_games, new_date):
             container.append(new_header)
             container.append(new_table)
 
-        print(f"✅ Added {len(new_games)} new games for {new_date_str}")
-
     with open(html_file_path, 'w', encoding='utf-8') as f:
         f.write(soup.prettify())
-    print(f"✅ Saved to {html_file_path}")
+
+
+def main():
+    day = pick_day(sys.argv[1:])
+    print(f"Getting March Madness games for {day:%A}, {day:%B} {day.day}, {day.year} from ESPN...")
+
+    try:
+        games = fetch_games(day)
+    except (requests.RequestException, KeyError, ValueError) as error:
+        sys.exit(f"Couldn't get the schedule from ESPN, so {HTML_PATH.name} was not changed.\n  {error}")
+
+    print_games(games)
+
+    append_or_replace_schedule(HTML_PATH, games, day)
+    print(f"\nAdded {count(games, 'March Madness game')} to {HTML_PATH.name}.")
+
 
 if __name__ == '__main__':
-    import sys
-    march_txt_path = 'march.txt'
-    march_html_path = r"G:\MY LEGIT EVERYTRHING FOLDER\RANDOM\rxxiestrms.live\march-madness.html"
-
-    if len(sys.argv) > 1:
-        input_date = datetime.strptime(sys.argv[1], '%Y-%m-%d').date()
-    else:
-        input_date = datetime.now().date()
-
-    if not os.path.exists(march_txt_path):
-        print(f"❌ {march_txt_path} missing!")
-        exit(1)
-
-    new_schedule = fetch_march_madness_games_for_date_from_file(march_txt_path, input_date)
-    if new_schedule:
-        append_or_replace_schedule(march_html_path, new_schedule, input_date)
-    else:
-        print("❌ No games found")
+    main()
