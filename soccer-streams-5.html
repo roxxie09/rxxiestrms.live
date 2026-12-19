@@ -173,7 +173,9 @@
 <div id="playerContainer"></div>
 <div class="streamchanger">
 <button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer(pcStreamUrl)">Stream 1 (PC)</button>
-<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('tnt2.m3u8', 'admin2'))">Stream 2</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('tnt.m3u8', 'admin2'))">Stream 2</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('usa.m3u8', 'admin2'))">Stream 3</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('sky.m3u8', 'admin2'))">Stream 4</button>
 </div>
 <div class="embedchat">
 <div class="chat-header">
@@ -197,7 +199,7 @@ var clapprPlayer;
 var currentChat = 'yt';
 var domains = [];
 var subdomain = 'admin2';  // Edit this per HTML file
-var pcStreamUrl = 'https://roxiestreams.info/raw/tnt2';  // PC-only raw stream (Stream 1)
+var pcStreamUrl = 'https://roxiestreams.info/raw/tnt1';  // PC-only raw stream (Stream 1)
 
 function isMobileDevice() {
   var ua = navigator.userAgent || '';
@@ -221,13 +223,13 @@ fetch('domainsz77.txt')
   .then(data => {
     domains = data.trim().split('\n').filter(d => d.trim());
     if (onMobile) {
-      setTimeout(() => showPlayer('clappr', getRandomStream('tnt2.m3u8')), 500);
+      setTimeout(() => showPlayer('clappr', getRandomStream('tnt.m3u8')), 500);
     }
   })
   .catch(() => {
     console.error('Failed to load domainsz77.txt');
     if (onMobile) {
-      setTimeout(() => showPlayer('clappr', getRandomStream('tnt2.m3u8')), 500);
+      setTimeout(() => showPlayer('clappr', getRandomStream('tnt.m3u8')), 500);
     }
   });
 
