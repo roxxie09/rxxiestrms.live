@@ -2,47 +2,36 @@
 
 The schedule comes straight from ESPN's public scoreboard feed.
 
-    python nhl.py             today's games (from 9 PM Pacific on: tomorrow's)
-    python nhl.py 12-20-26    a specific day (12-20-2026 and 2026-12-20 work too)
+A league with no games that day gets its next day of games instead.
+
+Running this also updates the NBA, NFL and fighting pages for the same day
+(see run_all.py). Add "only" to leave those alone.
+
+    python nhl.py                  today's games (from 9 PM Pacific on: tomorrow's)
+    python nhl.py 12-20-26         a specific day (12-20-2026 and 2026-12-20 work too)
+    python nhl.py 12-20-26 only    just nhl.html
 """
 
 import sys
-from datetime import datetime, timedelta
+
+sys.dont_write_bytecode = True  # so no .pyc files get left in the site's folder
+
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
 
+from espn import count, find_games, print_games
+
 
 HTML_PATH = Path(__file__).resolve().parent / "nhl.html"
 
-ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard"
-
 PACIFIC = ZoneInfo("America/Los_Angeles")
-
-# With no date typed, running at or after this hour (Pacific time) gets
-# tomorrow's games instead of today's, since tonight's are over by then.
-NEXT_DAY_FROM_HOUR = 21
 
 # These games aren't being played, so they don't get a row or a stream link.
 SKIP_STATUSES = {"STATUS_POSTPONED", "STATUS_CANCELED"}
-
-
-def pick_day(args):
-    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
-    if args:
-        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
-            try:
-                return datetime.strptime(args[0], fmt).date()
-            except ValueError:
-                pass
-        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 12-25-26, 12-25-2026 or 2026-12-25.")
-
-    now = datetime.now(PACIFIC)
-    if now.hour >= NEXT_DAY_FROM_HOUR:
-        now += timedelta(days=1)
-    return now.date()
 
 
 def format_day(day):
@@ -50,34 +39,20 @@ def format_day(day):
     return f"{day:%B} {day.day}, {day.year}"
 
 
-def count(games, label):
-    """'9 NHL games', '1 NHL game', '0 NHL games'"""
-    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
-
-
-def print_games(league, games):
-    print(f"\n{league}: {count(games, 'game')}")
-    for game in games:
-        print(f"  {game['display_time']:<28}{game['event']}")
-
-
 def team_name(team):
     return team.get("displayName") or team.get("shortDisplayName") or "TBD"
 
 
-def fetch_games(day):
-    """Get one day's NHL games from ESPN, earliest first.
+def read_games(events, day):
+    """Turn ESPN's events for one day into the games to show, earliest first.
 
     Start times are Pacific, like 'December 18, 2026 04:00 PM', which is what
     countdownfinal3.js expects.
     """
-    response = requests.get(ESPN_SCOREBOARD_URL, params={"dates": day.strftime("%Y%m%d")}, timeout=20)
-    response.raise_for_status()
-
     games = []
     # ESPN's dates all use the same format, so sorting the text sorts by time.
     # Games at the same time keep ESPN's order.
-    for event in sorted(response.json().get("events", []), key=lambda event: event["date"]):
+    for event in sorted(events, key=lambda event: event["date"]):
         competition = (event.get("competitions") or [{}])[0]
         sides = {c.get("homeAway"): c.get("team", {}) for c in competition.get("competitors", [])}
         if "home" not in sides or "away" not in sides:
@@ -142,20 +117,21 @@ def update_games_in_html(html_path, games):
         f.write(str(soup.prettify(formatter="minimal")))
 
 
-def main():
-    day = pick_day(sys.argv[1:])
+def update(day):
+    """Put one day's NHL games in nhl.html. Returns a line saying how many."""
     print(f"Getting NHL games for {day:%A}, {format_day(day)} from ESPN...")
 
     try:
-        games = fetch_games(day)
+        nhl = find_games("hockey/nhl", day, read_games)
     except (requests.RequestException, KeyError, ValueError) as error:
         sys.exit(f"Couldn't get the schedule from ESPN, so {HTML_PATH.name} was not changed.\n  {error}")
 
-    print_games("NHL", games)
+    print_games("NHL", nhl)
 
-    update_games_in_html(HTML_PATH, games)
-    print(f"\nAdded {count(games, 'NHL game')} to {HTML_PATH.name}.")
+    update_games_in_html(HTML_PATH, nhl.games)
+    return f"Added {count(nhl, 'NHL game')} to {HTML_PATH.name}."
 
 
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    import run_all
+    run_all.run("nhl")

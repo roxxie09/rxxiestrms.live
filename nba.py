@@ -3,28 +3,33 @@
 The schedule comes straight from ESPN's public scoreboard feed, so there's no
 page source to paste anywhere.
 
-    python nba.py             today's games (from 9 PM Pacific on: tomorrow's)
-    python nba.py 12-25-26    a specific day (12-25-2026 and 2026-12-25 work too)
+A league with no games that day gets its next day of games instead.
+
+Running this also updates the NFL, NHL and fighting pages for the same day
+(see run_all.py). Add "only" to leave those alone.
+
+    python nba.py                  today's games (from 9 PM Pacific on: tomorrow's)
+    python nba.py 12-25-26         a specific day (12-25-2026 and 2026-12-25 work too)
+    python nba.py 12-25-26 only    just nba.html
 """
 
 import sys
-from datetime import datetime, timedelta
+
+sys.dont_write_bytecode = True  # so no .pyc files get left in the site's folder
+
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
 from bs4 import BeautifulSoup
 
+from espn import count, find_games, print_games
+
 
 HTML_PATH = Path(__file__).resolve().parent / "nba.html"
 
-ESPN_SCOREBOARD_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/{league}/scoreboard"
-
 PACIFIC = ZoneInfo("America/Los_Angeles")
-
-# With no date typed, running at or after this hour (Pacific time) gets
-# tomorrow's games instead of today's, since tonight's are over by then.
-NEXT_DAY_FROM_HOUR = 21
 
 # ESPN already gives full team names. This only lists the ones the site shows
 # differently from ESPN.
@@ -36,36 +41,9 @@ TEAM_NAME_OVERRIDES = {
 SKIP_STATUSES = {"STATUS_POSTPONED", "STATUS_CANCELED"}
 
 
-def pick_day(args):
-    """The date typed after the script name, or else today (tomorrow from 9 PM Pacific on)."""
-    if args:
-        for fmt in ("%m-%d-%y", "%m-%d-%Y", "%Y-%m-%d"):
-            try:
-                return datetime.strptime(args[0], fmt).date()
-            except ValueError:
-                pass
-        sys.exit(f"Couldn't read the date {args[0]!r}. Type it like 12-25-26, 12-25-2026 or 2026-12-25.")
-
-    now = datetime.now(PACIFIC)
-    if now.hour >= NEXT_DAY_FROM_HOUR:
-        now += timedelta(days=1)
-    return now.date()
-
-
 def format_day(day):
     """'December 18, 2026'"""
     return f"{day:%B} {day.day}, {day.year}"
-
-
-def count(games, label):
-    """'12 NBA games', '1 NBA game', '0 NBA games'"""
-    return f"{len(games)} {label}{'' if len(games) == 1 else 's'}"
-
-
-def print_games(league, games):
-    print(f"\n{league}: {count(games, 'game')}")
-    for game in games:
-        print(f"  {game['display_time']:<28}{game['event']}")
 
 
 def team_name(team):
@@ -73,23 +51,16 @@ def team_name(team):
     return TEAM_NAME_OVERRIDES.get(name, name)
 
 
-def fetch_games(league, day):
-    """Get one day's games for league ("nba" or "wnba") from ESPN, earliest first.
+def read_games(events, day):
+    """Turn ESPN's events for one day into the games to show, earliest first.
 
     Start times are Pacific, like 'December 18, 2026 4:00 PM', which is what
     countdownfinal3.js expects.
     """
-    response = requests.get(
-        ESPN_SCOREBOARD_URL.format(league=league),
-        params={"dates": day.strftime("%Y%m%d")},
-        timeout=20,
-    )
-    response.raise_for_status()
-
     games = []
     # ESPN's dates all use the same format, so sorting the text sorts by time.
     # Games at the same time keep ESPN's order.
-    for event in sorted(response.json().get("events", []), key=lambda event: event["date"]):
+    for event in sorted(events, key=lambda event: event["date"]):
         competition = (event.get("competitions") or [{}])[0]
         sides = {c.get("homeAway"): c.get("team", {}) for c in competition.get("competitors", [])}
         if "home" not in sides or "away" not in sides:
@@ -211,22 +182,23 @@ def update_combined_games_in_html(html_path, nba_games, wnba_games):
         f.write(str(soup.prettify(formatter="minimal")))
 
 
-def main():
-    day = pick_day(sys.argv[1:])
+def update(day):
+    """Put one day's NBA and WNBA games in nba.html. Returns a line saying how many."""
     print(f"Getting NBA and WNBA games for {day:%A}, {format_day(day)} from ESPN...")
 
     try:
-        nba_games = fetch_games("nba", day)
-        wnba_games = fetch_games("wnba", day)
+        nba = find_games("basketball/nba", day, read_games)
+        wnba = find_games("basketball/wnba", day, read_games)
     except (requests.RequestException, KeyError, ValueError) as error:
         sys.exit(f"Couldn't get the schedule from ESPN, so {HTML_PATH.name} was not changed.\n  {error}")
 
-    print_games("NBA", nba_games)
-    print_games("WNBA", wnba_games)
+    print_games("NBA", nba)
+    print_games("WNBA", wnba)
 
-    update_combined_games_in_html(HTML_PATH, nba_games, wnba_games)
-    print(f"\nAdded {count(nba_games, 'NBA game')} and {count(wnba_games, 'WNBA game')} to {HTML_PATH.name}.")
+    update_combined_games_in_html(HTML_PATH, nba.games, wnba.games)
+    return f"Added {count(nba, 'NBA game')} and {count(wnba, 'WNBA game')} to {HTML_PATH.name}."
 
 
 if __name__ == "__main__":
-    main()
+    import run_all
+    run_all.run("nba")
