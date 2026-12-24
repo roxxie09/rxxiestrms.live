@@ -93,9 +93,10 @@
         }
         .src-btn:hover { background: rgba(255,192,203,0.3); }
         .src-menu {
-            display: none; position: absolute; top: 34px; left: 8px;
+            display: none; position: absolute; top: calc(100% - 3px); right: 8px;
             background: #1a1a1a; border: 1px solid rgba(255,192,203,0.35);
-            border-radius: 6px; z-index: 200; min-width: 170px; padding: 4px 0;
+            border-radius: 6px; z-index: 200; padding: 4px 0; overflow-y: auto;
+            min-width: min(170px, calc(100% - 16px)); max-width: calc(100% - 16px);
             box-shadow: 0 4px 16px rgba(0,0,0,0.6);
         }
         .src-menu button {
@@ -298,6 +299,11 @@ function setLayout(count) {
             const isOpen = menu.style.display === 'block';
             document.querySelectorAll('.src-menu').forEach(m => m.style.display = 'none');
             menu.style.display = isOpen ? 'none' : 'block';
+            // open right under the arrow, but stay inside the panel (a long list scrolls)
+            const bar = this.parentElement.getBoundingClientRect();
+            const arrow = this.getBoundingClientRect();
+            menu.style.maxHeight = panel.getBoundingClientRect().bottom - menu.getBoundingClientRect().top - 1 + 'px';
+            menu.style.right = Math.min(bar.right - arrow.right, bar.width - menu.offsetWidth - 8) + 'px';
         });
     }
 }

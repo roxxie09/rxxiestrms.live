@@ -45,7 +45,12 @@
       + 'text-transform:uppercase;}'
       + '.viewer-count.ready{display:inline-flex;}'
       + '.viewer-count svg{width:11px;height:11px;fill:#ff4d4d;flex-shrink:0;}'
-      + '.chat-header-left{display:flex;align-items:center;gap:8px;}';
+      + '.chat-header-left{display:flex;flex-wrap:wrap;align-items:center;'
+      + 'justify-content:center;gap:0 8px;}'
+      // Never let the count touch the chat button. Under 1200px the chat box is
+      // too narrow for one line, so the button goes underneath, all centered.
+      + '.chat-header{flex-wrap:wrap;gap:6px 10px;}'
+      + '@media (max-width:1199.98px){.chat-header{flex-flow:column;}}';
     var s = document.createElement('style');
     s.textContent = css;
     document.head.appendChild(s);
@@ -65,24 +70,29 @@
   function mount() {
     el = build();
     var header = document.querySelector('.chat-header');
-    // The chat panel is hidden on portrait phones, so fall back to the
-    // stream buttons where the count is still visible.
-    var narrow = window.matchMedia
-      && window.matchMedia('(max-width: 768px) and (orientation: portrait)').matches;
     var changer = document.querySelector('.streamchanger');
+    if (!header && !changer) return false;
 
-    if (header && !(narrow && changer)) {
+    var group;
+    if (header) {
       var label = header.querySelector('span');
-      var group = document.createElement('div');
+      group = document.createElement('div');
       group.className = 'chat-header-left';
       header.insertBefore(group, label || header.firstChild);
       if (label) group.appendChild(label);
-      group.appendChild(el);
-    } else if (changer) {
-      changer.appendChild(el);
-    } else {
-      return false;
     }
+
+    // The chat panel is hidden on portrait phones, so fall back to the
+    // stream buttons where the count is still visible.
+    var phone = window.matchMedia
+      && window.matchMedia('(max-width: 768px) and (orientation: portrait)');
+    function place() {
+      var narrow = phone && phone.matches;
+      (changer && (narrow || !group) ? changer : group).appendChild(el);
+    }
+    place();
+    // Shrinking the window or turning a phone hides or shows the chat.
+    if (phone && phone.addEventListener) phone.addEventListener('change', place);
     return true;
   }
 
