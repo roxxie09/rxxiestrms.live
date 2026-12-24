@@ -10,6 +10,15 @@ h2,.card-title,.card-text {
 .nav-item {
     font-weight: 300;
 }
+/* The RoxieStreams name in the nav bar: level with the links, and pink even when
+   hovered or pressed. ".navbar" is in front so this beats the .navbar-brand rule
+   that is inside each page. */
+.navbar .navbar-brand {
+    color: pink;
+    margin-top: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
 
 a.item-card {
     text-decoration: none;
