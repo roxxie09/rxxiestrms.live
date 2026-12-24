@@ -133,6 +133,38 @@
 }
         .panel-placeholder svg { opacity: 0.3; }
         .panel-placeholder p { font-size: 13px; margin: 0; }
+
+        /* ---------- Phones ----------
+           Upright: one player under the other. Sideways: side by side.
+           Every player is exactly 16:9, so the picture fills it. */
+        @media (max-width: 600px) and (orientation: portrait),
+               (max-width: 991.98px) and (max-height: 500px) and (orientation: landscape) {
+            #multiGrid { height: auto; padding: 0 4px 8px; }
+            .panel-player { flex: none; }
+            .panel-player::before { content: ''; display: block; padding-top: 56.25%; }
+
+            /* thumb-sized controls (iPhones zoom in on a list with text under 16px) */
+            .panel-toolbar { flex-wrap: nowrap; padding: 6px; }
+            .stream-select { min-width: 0; height: 36px; padding: 0 6px; font-size: 16px; line-height: 1.2; }
+            .load-btn, .src-btn { height: 36px; padding: 0 12px; font-size: 14px; }
+            .src-menu button { padding: 10px 14px; font-size: 14px; }
+
+            #layoutSelector { flex-wrap: nowrap; gap: 8px; padding: 10px 8px; }
+            .layout-btn { flex: 0 1 56px; padding: 6px 0; }
+        }
+        @media (max-width: 600px) and (orientation: portrait) {
+            #multiGrid { grid: auto / 1fr; }
+            #multiGrid .stream-panel { grid-column: auto; }
+        }
+        @media (max-width: 991.98px) and (max-height: 500px) and (orientation: landscape) {
+            /* the 2-6 buttons sit in the empty part of the top bar, to leave room for the players */
+            #layoutSelector { position: absolute; top: 8px; left: 160px; right: 75px; height: 40px; padding: 0; }
+            #multiGrid.grid-3 { grid: auto / repeat(3, 1fr); }
+            #multiGrid.grid-3 .stream-panel { grid-column: auto; }
+            .panel-toolbar { padding: 4px; gap: 4px; }
+            .stream-select, .load-btn, .src-btn { height: 32px; }
+            .load-btn, .src-btn { padding: 0 8px; }
+        }
     </style>
 </head>
 <body>
@@ -347,11 +379,24 @@ function spawnPlayer(panelIndex, url) {
         return;
     }
 
-    setTimeout(() => {
-        if (players[panelIndex]) {
-            players[panelIndex].resize({ width: container.offsetWidth, height: container.offsetHeight });
-        }
-    }, 400);
+    setTimeout(() => fitPlayer(panelIndex), 400);
+}
+
+function fitPlayer(panelIndex) {
+    if (!players[panelIndex]) return;
+    const container = document.getElementById(`player-${panelIndex}`);
+    players[panelIndex].resize({ width: container.offsetWidth, height: container.offsetHeight });
+    // Clappr hides the volume bar on small players (w320) but never brings it back
+    const controls = container.querySelector('.media-control');
+    if (controls) controls.classList.toggle('w320', container.offsetWidth <= 320);
+}
+
+// Turning the phone (or resizing the window) keeps the streams playing at their new size
+if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+        document.querySelectorAll('.src-menu').forEach(m => m.style.display = 'none');
+        if (!document.fullscreenElement) Object.keys(players).forEach(fitPlayer);
+    }).observe(document.getElementById('multiGrid'));
 }
 
 function resolveUrl(src) {
@@ -377,12 +422,12 @@ function loadStream(panelIndex, altIndex) {
         srcBtn.style.display = 'inline-block';
         let menuHtml = `<button class="${usingAlt ? '' : 'active-src'}" `
             + `onclick="loadStream(${panelIndex});${closeMenu}">`
-            + `${usingAlt ? '' : '\u2714 '}Default</button>`;
+            + `${usingAlt ? '' : '\u2713 '}Stream 1</button>`;
         stream.alts.forEach((alt, ai) => {
             const isActive = usingAlt && ai === Number(altIndex);
             menuHtml += `<button class="${isActive ? 'active-src' : ''}" `
                 + `onclick="loadStream(${panelIndex},${ai});${closeMenu}">`
-                + `${isActive ? '\u2714 ' : ''}${alt.label}</button>`;
+                + `${isActive ? '\u2713 ' : ''}${alt.label}</button>`;
         });
         srcMenu.innerHTML = menuHtml;
     } else {
