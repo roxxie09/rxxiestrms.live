@@ -248,7 +248,24 @@
     <script>
 const STREAMS = [
     // ── Soccer ──
-    { label: 'Al-Ahli vs Al Nassr', sport: 'soccer', subdomain: 'admin2', path: 'fs2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'fs2.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Aston Villa vs Leeds United', sport: 'soccer', subdomain: 'admin', path: 'cbssn.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'prem.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Bolton Wanderers vs Burnley', sport: 'soccer', subdomain: 'admin2', path: 'fs2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'fs2.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Sheffield United vs Middlesbrough', sport: 'soccer', subdomain: 'admin2', path: 'mans.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Bournemouth vs Tottenham', sport: 'soccer', subdomain: 'admin2', path: 'cbssn.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'foot.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Everton vs Sunderland', sport: 'soccer', subdomain: 'admin2', path: 'fs2.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Fulham vs Brighton', sport: 'soccer', subdomain: 'admin2', path: 'main.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'sky8.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Ipswich vs Brentford', sport: 'soccer', subdomain: 'admin2', path: 'one.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Blackburn Rovers vs Birmingham City', sport: 'soccer', subdomain: 'admin2', path: 'gill.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Cheltenham Town vs Port Vale', sport: 'soccer', subdomain: 'admin2', path: 'nfl4.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'sky8.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Crawley Town vs Gillingham', sport: 'soccer', subdomain: 'admin2', path: 'now.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'main.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Oldham Athletic vs York City', sport: 'soccer', subdomain: 'admin2', path: 'dazn.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Wolves vs Swansea City', sport: 'soccer', subdomain: 'admin', path: 'beines.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Peterborough vs Wycombe Wanderers', sport: 'soccer', subdomain: 'admin2', path: 'one.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Stoke City vs Wrexham', sport: 'soccer', subdomain: 'admin2', path: 'mans.m3u8', txt: 'domainsz77.txt' },
+    { label: 'West Ham vs Norwich City', sport: 'soccer', subdomain: 'admin2', path: 'fs2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'fs2.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Hull vs Liverpool', sport: 'soccer', subdomain: 'admin2', path: 'golazo.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'beinhk.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Kilmarnock vs Rangers', sport: 'soccer', subdomain: 'admin2', path: 'fs2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'fs2.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Newcastle vs Manchester City', sport: 'soccer', subdomain: 'admin2', path: 'farewellmatch.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2 (ES)', subdomain: 'admin2', path: 'dep.m3u8', txt: 'domainsz77.txt' }] },
     // ── NBA ──
     { label: 'San Antonio Spurs vs New York Knicks', sport: 'nba', subdomain: 'admin2', path: 'nba.m3u8', txt: 'domainsz77.txt' },
     { label: 'Miami Heat vs Boston Celtics', sport: 'nba', subdomain: 'admin2', path: 'nba2.m3u8', txt: 'domainsz77.txt' },
@@ -273,11 +290,12 @@ const STREAMS = [
     { label: 'Utah Mammoth vs Los Angeles Kings', sport: 'nhl', subdomain: 'admin2', path: 'nhl10.m3u8', txt: 'domainsz77.txt' },
     { label: 'Vegas Golden Knights vs San Jose Sharks', sport: 'nhl', subdomain: 'admin2', path: 'nhl11.m3u8', txt: 'domainsz77.txt' },
     // ── Fighting ──
-    { label: 'Jake Paul vs. Doumbe', sport: 'fighting', subdomain: 'admin2', path: 'ppv.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ppvalt.m3u8', txt: 'domainsz77.txt' }] },
     { label: 'TNA', sport: 'fighting', subdomain: 'admin2', path: 'ppv2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ppvalt.m3u8', txt: 'domainsz77.txt' }] },
     { label: 'WWE Smackdown', sport: 'fighting', subdomain: 'admin2', path: 'wwe.m3u8', txt: 'domainsz77.txt' },
     { label: 'WWE RAW', sport: 'fighting', subdomain: 'admin2', path: 'wwe.m3u8', txt: 'domainsz77.txt' },
+    { label: 'OKTAGON 100: Jotko vs. Muradov', sport: 'fighting', subdomain: 'admin2', path: 'ppv.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ppvalt.m3u8', txt: 'domainsz77.txt' }] },
     { label: 'WWE NXT', sport: 'fighting', subdomain: 'admin2', path: 'wwe.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Super RIZIN.6', sport: 'fighting', subdomain: 'admin2', path: 'ppv.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ppvalt.m3u8', txt: 'domainsz77.txt' }] },
     { label: 'AEW', sport: 'fighting', subdomain: 'admin2', path: 'aew.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'aewalt.m3u8', txt: 'domainsz77.txt' }] },
     // ── Motorsports ──
     { label: 'Formula 1 - Abu Dhabi Grand Prix', sport: 'motorsports', subdomain: 'admin2', path: 'f1.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'f1alt.m3u8', txt: 'domainsz77.txt' }] },
