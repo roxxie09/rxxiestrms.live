@@ -19,6 +19,42 @@ h2,.card-title,.card-text {
     padding-bottom: 4px;
 }
 
+/* Stream pages: YouTube's chat can't be narrower than 298px, the rest gets cut off. So it
+   keeps 300px beside the player, and goes under the player when the window is too small for
+   both. ".fullplayer" is in front so these beat the rules that are inside each page. */
+.fullplayer .embedchat {
+    min-width: 300px;
+}
+/* everything but phones held upright, where the chat is hidden */
+@media (min-width: 768.02px), (orientation: landscape), (hover: hover) and (pointer: fine) {
+    /* no empty margins, so the picture doesn't have to shrink for the chat */
+    @media (max-width: 1399.98px) {
+        .container:has(> .fullplayer) {
+            max-width: none;
+        }
+    }
+    @media (max-width: 799.98px), (max-width: 991.98px) and (max-aspect-ratio: 6/5) {
+        .container .fullplayer {
+            flex-direction: column;
+            height: auto;
+            min-height: calc(100vh - 124px);
+        }
+        /* the player gets the height that 300px of chat leaves, but no less than 240px
+           and no more than its picture needs */
+        .fullplayer #playerContainer {
+            flex: none;
+            height: max(min(240px, 80vh), 100vh - 434px);
+            max-height: calc((100vw - 24px) * 0.5625);
+        }
+        .fullplayer .embedchat {
+            display: flex;
+            flex: 1 0 300px;
+            width: 100%;
+            margin: 10px 0 0;
+        }
+    }
+}
+
 a.item-card {
     text-decoration: none;
 }

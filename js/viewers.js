@@ -47,10 +47,8 @@
       + '.viewer-count svg{width:11px;height:11px;fill:#ff4d4d;flex-shrink:0;}'
       + '.chat-header-left{display:flex;flex-wrap:wrap;align-items:center;'
       + 'justify-content:center;gap:0 8px;}'
-      // Never let the count touch the chat button. Under 1200px the chat box is
-      // too narrow for one line, so the button goes underneath, all centered.
-      + '.chat-header{flex-wrap:wrap;gap:6px 10px;}'
-      + '@media (max-width:1199.98px){.chat-header{flex-flow:column;}}';
+      // Never let the count touch the chat button
+      + '.chat-header{flex-wrap:wrap;gap:6px 10px;}';
     var s = document.createElement('style');
     s.textContent = css;
     document.head.appendChild(s);
@@ -87,8 +85,8 @@
     var phone = window.matchMedia
       && window.matchMedia('(max-width: 768px) and (orientation: portrait)');
     function place() {
-      var narrow = phone && phone.matches;
-      (changer && (narrow || !group) ? changer : group).appendChild(el);
+      var hidden = header && !header.offsetWidth;
+      (changer && (hidden || !group) ? changer : group).appendChild(el);
     }
     place();
     // Shrinking the window or turning a phone hides or shows the chat.
