@@ -173,7 +173,7 @@
 <div id="playerContainer"></div>
 <div class="streamchanger">
 <button id="pcStreamBtn" class="streambutton" onclick="playIframePlayer(pcStreamUrl)">Stream 1 (PC)</button>
-<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('nfl3.m3u8', 'temp2'))">Stream 2</button>
+<button class="streambutton" onclick="showPlayer('clappr', getRandomStream('abbiecadabri.m3u8', 'admin2'))">Stream 2</button>
 <button class="streambutton" onclick="showPlayer('clappr', getRandomStream('nfl3.m3u8', 'admin2'))">Stream 3</button>
 </div>
 <div class="embedchat">
@@ -197,8 +197,8 @@
 var clapprPlayer;
 var currentChat = 'yt';
 var domains = [];
-var subdomain = 'temp2';  // Edit this per HTML file
-var pcStreamUrl = 'https://roxiestreams.info/raw/ctvmont';  // PC-only raw stream (Stream 1)
+var subdomain = 'admin2';  // Edit this per HTML file
+var pcStreamUrl = 'https://roxiestreams.info/raw/ctv';  // PC-only raw stream (Stream 1)
 
 function isMobileDevice() {
   var ua = navigator.userAgent || '';
@@ -222,17 +222,17 @@ fetch('domainsz77.txt')
   .then(data => {
     domains = data.trim().split('\n').filter(d => d.trim());
     if (onMobile) {
-      setTimeout(() => showPlayer('clappr', getRandomStream('nfl3.m3u8')), 500);
+      setTimeout(() => showPlayer('clappr', getRandomStream('abbiecadabri.m3u8')), 500);
     }
   })
   .catch(() => {
     console.error('Failed to load domainsz77.txt');
     if (onMobile) {
-      setTimeout(() => showPlayer('clappr', getRandomStream('nfl3.m3u8')), 500);
+      setTimeout(() => showPlayer('clappr', getRandomStream('abbiecadabri.m3u8')), 500);
     }
   });
 
-function getRandomStream(streamPath, subdomain = 'temp2') {
+function getRandomStream(streamPath, subdomain = 'admin2') {
   if (domains.length === 0) {
     return `https://${subdomain}.shadow-ran.online/${streamPath}`; // Fallback
   }
