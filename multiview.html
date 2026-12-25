@@ -244,6 +244,7 @@
     <div class="grid-2" id="multiGrid"></div>
 
     <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../scripts/countdownfinal3.js"></script>
     <script>
 const STREAMS = [
     // ── Soccer ──
@@ -316,16 +317,39 @@ function getUrlFromParts(subdomain, path, txt) {
     return `https://${subdomain}.${randomDomain}/${path}`;
 }
 
-function buildStreamOptions() {
+// The list only has games that are live or start within 24 hours. multi.py takes the start
+// times from the schedule pages; parseAsPST is how the countdowns there read them.
+// The schedule has no end times: a game counts as live for this many hours, other sports 6
+const LIVE_HOURS = { soccer: 4, nba: 4, wnba: 4, fighting: 8, motorsports: 25 };
+STREAMS.forEach(s => {
+    try { s.startsAt = parseAsPST(s.start).getTime(); } catch(e) {}
+});
+
+function isLiveOrSoon(stream) {
+    if (!stream.startsAt) return true;   // no readable time: better shown than missing
+    const hours = (stream.startsAt - Date.now()) / 3600000;
+    return hours <= 24 && hours > -(LIVE_HOURS[stream.sport] || 6);
+}
+
+// Fills a panel's list. The chosen game stays in it, even once it's over
+function fillList(select, chosen) {
+    const list = buildStreamOptions(chosen);
+    if (list === select.shown) return;
+    select.innerHTML = select.shown = list;
+    select.value = chosen;
+}
+
+function buildStreamOptions(chosen) {
     const groups = {};
     STREAMS.forEach((s, i) => {
+        if (!isLiveOrSoon(s) && String(i) !== chosen) return;
         if (!groups[s.sport]) groups[s.sport] = [];
         groups[s.sport].push({ label: s.label, index: i });
     });
     const sportOrder = ['soccer','mlb','nba','wnba','nfl','ncaa','nhl','fighting','motorsports'];
     // a sport missing from the list above still shows (at the end) instead of vanishing
     Object.keys(groups).forEach(sp => { if (!sportOrder.includes(sp)) sportOrder.push(sp); });
-    let html = '<option value="">— Select a stream —</option>';
+    let html = `<option value="">— ${Object.keys(groups).length ? 'Select a stream' : 'No games in the next 24 hours'} —</option>`;
     sportOrder.forEach(sport => {
         if (!groups[sport]) return;
         const label = SPORT_LABELS[sport] || sport.toUpperCase();
@@ -369,7 +393,7 @@ function addPanel(grid) {
     panel.dataset.index = i;
     panel.innerHTML = `
         <div class="panel-toolbar">
-            <select class="stream-select" id="select-${i}">${buildStreamOptions()}</select>
+            <select class="stream-select" id="select-${i}"></select>
             <button class="load-btn" onclick="loadStream(${i})">Load</button>
             <button class="src-btn" id="src-btn-${i}" title="Switch source">▾</button>
             <div class="src-menu" id="src-menu-${i}"></div>
@@ -394,8 +418,11 @@ function addPanel(grid) {
     // a game that lost its panel earlier gets this one
     const game = putAside.pop();
     const others = putAside;
+    const select = document.getElementById(`select-${i}`);
+    fillList(select, game ? game[0] : '');
+    // time goes on: bring the list up to date whenever it's opened
+    ['pointerdown', 'focus', 'keydown'].forEach(type => select.addEventListener(type, () => fillList(select, select.value)));
     if (game) {
-        document.getElementById(`select-${i}`).value = game[0];
         loadStream(i, game[1]);
         putAside = others;
     }

@@ -215,7 +215,9 @@ def get_events_from_schedule(schedule_path, selector=DEFAULT_SELECTOR):
         href = a.get("href", "")
         if not name:
             continue
-        events.append({"name": name, "url": href})
+        time_cell = row.select_one(".event-start-time")
+        start = " ".join(time_cell.get_text().split()) if time_cell else ""
+        events.append({"name": name, "url": href, "start": start})
     return events
 
 def slug_from_url(url):
@@ -296,7 +298,7 @@ def build_streams_list():
                     unresolved.append(f"{sport_key}: {event['name']}  ({event['url']})")
                     print(f"    [{i}] {event['name']} -> DEFAULT  <-- no page found")
 
-                entry = {"label": event["name"], "sport": sport_key}
+                entry = {"label": event["name"], "sport": sport_key, "start": event["start"]}
                 entry.update(info)
                 all_streams.append(entry)
 
@@ -343,7 +345,7 @@ def streams_to_js(streams):
 
         lines.append(
             "    { label: '" + js_str(s["label"]) + "', sport: '" + sport + "', "
-            + source_fields(s) + alts_js + " },"
+            + "start: '" + js_str(s["start"]) + "', " + source_fields(s) + alts_js + " },"
         )
     lines.append("];")
     return "\n".join(lines)
