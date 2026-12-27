@@ -249,9 +249,9 @@
 const STREAMS = [
     // ── Soccer ──
     { label: 'Hearts vs Hibernian', sport: 'soccer', start: 'December 27, 2026 4:00 AM', subdomain: 'admin2', path: 'cbssn.m3u8', txt: 'domainsz77.txt' },
-    { label: 'Coventry City vs Chelsea', sport: 'soccer', start: 'December 27, 2026 6:00 AM', subdomain: 'admin2', path: 'golazo.m3u8', txt: 'domainsz77.txt' },
-    { label: 'Manchester United vs Nottingham', sport: 'soccer', start: 'December 27, 2026 8:30 AM', subdomain: 'admin2', path: 'tnt.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'usa.m3u8', txt: 'domainsz77.txt' }, { label: 'Stream 4', subdomain: 'admin2', path: 'sky8.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'Crystal Palace vs Arsenal', sport: 'soccer', start: 'December 27, 2026 11:00 AM', subdomain: 'admin2', path: 'plus.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Coventry City vs Chelsea', sport: 'soccer', start: 'December 27, 2026 6:00 AM', subdomain: 'admin2', path: 'main.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'usa.m3u8', txt: 'domainsz77.txt' }, { label: 'Stream 3', subdomain: 'admin2', path: 'now.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Manchester United vs Nottingham', sport: 'soccer', start: 'December 27, 2026 8:30 AM', subdomain: 'admin2', path: 'main.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'usa.m3u8', txt: 'domainsz77.txt' }, { label: 'Stream 3', subdomain: 'admin2', path: 'now.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Crystal Palace vs Arsenal', sport: 'soccer', start: 'December 27, 2026 11:00 AM', subdomain: 'admin2', path: 'main.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'now.m3u8', txt: 'domainsz77.txt' }] },
     // ── NBA ──
     { label: 'Portland Trail Blazers vs Washington Wizards', sport: 'nba', start: 'December 26, 2026 10:00 AM', subdomain: 'admin', path: 'nba.m3u8', txt: 'domainsz77.txt' },
     { label: 'Charlotte Hornets vs Atlanta Hawks', sport: 'nba', start: 'December 26, 2026 12:30 PM', subdomain: 'admin2', path: 'nba2.m3u8', txt: 'domainsz77.txt' },
@@ -262,14 +262,18 @@ const STREAMS = [
     { label: 'Phoenix Suns vs Dallas Mavericks', sport: 'nba', start: 'December 26, 2026 5:00 PM', subdomain: 'admin2', path: 'nba7.m3u8', txt: 'domainsz77.txt' },
     { label: 'Memphis Grizzlies vs Los Angeles Clippers', sport: 'nba', start: 'December 26, 2026 7:30 PM', subdomain: 'admin2', path: 'nba8.m3u8', txt: 'domainsz77.txt' },
     // ── NFL ──
-    { label: 'Cincinnati Bengals vs Indianapolis Colts', sport: 'nfl', start: 'Dec 26, 2026 1:30 PM', subdomain: 'admin2', path: 'abbiecadabri.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'nfl.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'Washington Commanders vs Minnesota Vikings', sport: 'nfl', start: 'Dec 26, 2026 5:00 PM', subdomain: 'admin2', path: 'abbiecadabri.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'nfl.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Tampa Bay Buccaneers vs Atlanta Falcons', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin2', path: 'abbiecadabri.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'nfl.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Los Angeles Chargers vs Miami Dolphins', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin2', path: 'abbiecadabri.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'nfl.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Arizona Cardinals vs New Orleans Saints', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin2', path: 'abbiecadabri.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 3', subdomain: 'admin2', path: 'nfl3.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'New England Patriots vs New York Jets', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin2', path: 'nfl4.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'nfl4.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Carolina Panthers vs Pittsburgh Steelers', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin', path: 'nfl5alt.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'nfl5.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Cleveland Browns vs Baltimore Ravens', sport: 'nfl', start: 'Dec 27, 2026 10:00 AM', subdomain: 'admin2', path: 'nfl6.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Tennessee Titans vs Las Vegas Raiders', sport: 'nfl', start: 'Dec 27, 2026 1:05 PM', subdomain: 'admin2', path: 'nfl7.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ctv2.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'San Francisco 49ers vs Kansas City Chiefs', sport: 'nfl', start: 'Dec 27, 2026 1:25 PM', subdomain: 'admin2', path: 'nfl8.m3u8', txt: 'domainsz77.txt' },
+    { label: 'Jacksonville Jaguars vs Dallas Cowboys', sport: 'nfl', start: 'Dec 27, 2026 5:20 PM', subdomain: 'admin2', path: 'nfl9.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'nfl9.m3u8', txt: 'domainsz77.txt' }] },
     // ── NCAA Football ──
-    { label: 'Virginia vs Northwestern', sport: 'ncaa', start: 'Dec 26, 2026 9:00 AM', subdomain: 'admin2', path: 'ncaa.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'ncaa.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'James Madison vs Pittsburgh', sport: 'ncaa', start: 'Dec 26, 2026 11:00 AM', subdomain: 'admin', path: 'ncaa2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ncaa2.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'Illinois vs North Carolina', sport: 'ncaa', start: 'Dec 26, 2026 12:30 PM', subdomain: 'admin2', path: 'ncaa.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'ncaa.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'Marshall vs Central Michigan', sport: 'ncaa', start: 'Dec 26, 2026 2:30 PM', subdomain: 'admin', path: 'ncaa2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ncaa2.m3u8', txt: 'domainsz77.txt' }] },
-    { label: 'Minnesota vs UCF', sport: 'ncaa', start: 'Dec 26, 2026 4:30 PM', subdomain: 'admin2', path: 'ncaa.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'ncaa.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Army vs Virginia Tech', sport: 'ncaa', start: 'Dec 28, 2026 11:00 AM', subdomain: 'admin2', path: 'ncaa.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin', path: 'ncaa.m3u8', txt: 'domainsz77.txt' }] },
+    { label: 'Duke vs Arizona', sport: 'ncaa', start: 'Dec 28, 2026 2:00 PM', subdomain: 'admin', path: 'ncaa2.m3u8', txt: 'domainsz77.txt', alts: [{ label: 'Stream 2', subdomain: 'admin2', path: 'ncaa2.m3u8', txt: 'domainsz77.txt' }] },
     // ── NHL ──
     { label: 'Tampa Bay Lightning vs Florida Panthers', sport: 'nhl', start: 'December 26, 2026 03:00 PM', subdomain: 'admin2', path: 'nhl.m3u8', txt: 'domainsz77.txt' },
     { label: 'New York Islanders vs Boston Bruins', sport: 'nhl', start: 'December 26, 2026 04:00 PM', subdomain: 'admin2', path: 'nhl2.m3u8', txt: 'domainsz77.txt' },
