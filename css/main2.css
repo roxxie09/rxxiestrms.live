@@ -170,10 +170,9 @@ h2,.card-title,.card-text {
         margin-top: 14px !important;
     }
 }
-/* the second table of a page (WNBA, college football): room above its title, same letters as the first */
+/* the second table of a page (WNBA, college football): room above its title */
 .league-section h2 {
     margin: 2rem 0 0;
-    font-weight: bold;
 }
 
 /* Stream pages: YouTube's chat can't be narrower than 298px, the rest gets cut off. So it
