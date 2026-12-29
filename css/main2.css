@@ -185,7 +185,7 @@ h2,.card-title,.card-text {
     }
 }
 /* Theatre mode (js/theatre.js): a button in the chat's bar folds the chat away and the player
-   fills the window, until the button in the corner brings the chat back. */
+   gets the whole window under the menu, until the button on the right brings the chat back. */
 .fullplayer .chat-header {
     position: relative;
     padding-left: 38px;
@@ -263,19 +263,20 @@ h2,.card-title,.card-text {
             margin: 10px 0 0;
         }
     }
-    /* Theatre mode is on. Only sizes change, so the stream plays on. The z-index is above the
-       menu bar's. */
+    /* Theatre mode is on: the menu and the Stream buttons stay, the player gets the rest of the
+       window. Only sizes change, so the stream plays on. The z-index is below the menu bar's, so
+       the opened menu lies over the player. */
     html.theatre {
         overflow: hidden;
     }
     html.theatre .fullplayer {
         position: fixed;
-        top: 0;
+        top: 3.5rem; /* the menu bar's height */
         right: 0;
         bottom: 0;
         left: 0;
-        z-index: 10020;
-        flex-direction: row;
+        z-index: 10000;
+        flex-direction: column;
         height: auto;
         min-height: 0;
         margin: 0;
@@ -283,15 +284,24 @@ h2,.card-title,.card-text {
     }
     html.theatre .fullplayer #playerContainer {
         flex: 1;
-        height: 100%;
+        height: auto;
+        min-height: 0;
         max-height: none;
     }
     html.theatre .fullplayer .streamchanger {
-        display: none;
+        position: static;
+        order: -1;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: auto;
+        margin: 0;
+        padding: 5px 60px 5px 12px;
+        background: #0e0e0e;
     }
     /* the chat keeps a size while it's out of sight, or it would lose its place */
     html.theatre .fullplayer .embedchat {
         position: absolute;
+        top: 0;
         right: 0;
         width: 300px;
         height: 100%;
@@ -318,6 +328,31 @@ h2,.card-title,.card-text {
         html.theatre .fullplayer .theatre-show {
             width: 44px;
             height: 44px;
+        }
+    }
+    /* a phone held sideways has no room for the Stream buttons */
+    @media (max-height: 499.98px) {
+        html.theatre .fullplayer .streamchanger {
+            display: none;
+        }
+    }
+    /* next to the Stream buttons the button covers nothing, so it doesn't fade */
+    @media (min-height: 500px) {
+        html.theatre .fullplayer .streamchanger:not([hidden]) ~ .theatre-show {
+            top: 5px;
+            height: 35px;
+            opacity: 1;
+            pointer-events: auto;
+            background: transparent;
+        }
+        html.theatre .fullplayer .streamchanger:not([hidden]) ~ .theatre-show:hover {
+            background: rgba(255, 192, 203, 0.2);
+        }
+        @media (pointer: coarse) {
+            html.theatre .fullplayer .streamchanger:not([hidden]) ~ .theatre-show {
+                top: 0;
+                height: 45px;
+            }
         }
     }
 }

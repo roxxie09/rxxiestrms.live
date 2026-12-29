@@ -1,20 +1,19 @@
-/* Theatre mode: a small button in the chat's bar folds the chat away and the player fills the
-   window. The button in the top right corner, or Esc, brings the chat back.
+/* Theatre mode: a small button in the chat's bar folds the chat away and the player gets the
+   whole window under the menu. The button on the right above it, or Esc, brings the chat back.
    Drop one <script src="js/theatre.js" defer></script> into a page with a chat. It adds both
    buttons itself, and css/main2.css has their look. Nothing gets moved or loaded again, only
    the sizes change, so the stream and the chat carry on. */
 (function () {
-  var REST_MS = 3000;   // the button in the corner fades once the mouse has rested this long
+  var REST_MS = 3000;   // where the button lies over the picture, it fades once the mouse has rested this long
   var root = document.documentElement;
   var player, hide, show, timer;
   var scrolled = 0;
 
-  function button(name, title, lines) {
+  function button(name, label, lines) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'theatre-btn ' + name;
-    b.title = title;
-    b.setAttribute('aria-label', title);
+    b.setAttribute('aria-label', label);   // for screen readers, nothing shows on hover
     b.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="' + lines + '"/></svg>';
     return b;
   }
