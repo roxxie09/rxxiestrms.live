@@ -36,7 +36,7 @@ function parseAsPST(dateStr) {
 // MultiView uses it for its list too.
 function liveHours(sport, name) {
     if (/redzone/i.test(name)) return 8;
-    return { soccer: 4, nba: 4, wnba: 4, fighting: 8, motorsports: 25 }[sport] || 6;
+    return { soccer: 4, nba: 4, wnba: 4, fighting: 12, motorsports: 25 }[sport] || 6;
 }
 
 function initializeCountdowns() {
