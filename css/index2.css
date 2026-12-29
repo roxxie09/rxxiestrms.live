@@ -83,7 +83,7 @@ h2,.card-title,.card-text {
         padding: 10px;
     }
 }
-/* Phones: the name keeps its own column, beside it is the countdown with the start time under it.
+/* Phones: the name keeps its own column, beside it is the start time with the countdown under it.
    A tap anywhere in the row opens the game. */
 @media (max-width: 767.98px) {
     #eventsTable, .schedule-table {
@@ -118,22 +118,20 @@ h2,.card-title,.card-text {
     }
     /* start time */
     :is(#eventsTable, .schedule-table) :is(th, td):nth-child(2) {
-        grid-area: 2 / 2;
-        align-items: start;
-        padding-bottom: 7px;
+        grid-area: 1 / 2;
+        align-items: end;
+        padding-top: 7px;
     }
     :is(#eventsTable, .schedule-table) td:nth-child(2) {
+        border-top: 1px solid white;
         color: #c8c8c8;
     }
     /* countdown */
     :is(#eventsTable, .schedule-table) :is(th, td):nth-child(3) {
-        grid-area: 1 / 2;
-        align-items: end;
-        padding-top: 7px;
+        grid-area: 2 / 2;
+        align-items: start;
+        padding-bottom: 7px;
         white-space: nowrap;
-    }
-    :is(#eventsTable, .schedule-table) td:nth-child(3) {
-        border-top: 1px solid white;
     }
     /* "Nothing scheduled right now" */
     :is(#eventsTable, .schedule-table) td:only-child {
@@ -146,10 +144,10 @@ h2,.card-title,.card-text {
         font-weight: normal;
     }
     :is(#eventsTable, .schedule-table) th:nth-child(2) {
-        padding-bottom: 5px;
+        padding-top: 5px;
     }
     :is(#eventsTable, .schedule-table) th:nth-child(3) {
-        padding-top: 5px;
+        padding-bottom: 5px;
     }
     :is(#eventsTable, .schedule-table) a[href]::after {
         content: "";
