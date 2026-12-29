@@ -95,11 +95,18 @@ function localizeStartTimes() {
             hour: 'numeric',
             minute: '2-digit',
         });
-        // phones: the day above the time, without the year (the full date took up to five lines)
-        var day = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
-        var time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        cell.innerHTML = '<span class="d-none d-sm-inline">' + full + '</span>'
-            + '<span class="d-sm-none text-nowrap">' + day + '<br>' + time + '</span>';
+        // phones: without the year, so it fits under the countdown
+        var short = date.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        cell.innerHTML = '<span class="d-none d-md-inline">' + full + '</span>'
+            + '<span class="d-md-none">' + short + '</span>';
+    });
+}
+
+// A name on two lines: "vs" goes down with the second team
+function keepVsWithTeam() {
+    document.querySelectorAll('#eventsTable td a, .schedule-table td a').forEach(function(link) {
+        if (link.children.length) return;
+        link.textContent = link.textContent.trim().replace(/\s+(vs\.?)\s+/gi, ' $1\u00a0');
     });
 }
 
@@ -114,4 +121,5 @@ function markEmptyTables() {
 
 initializeCountdowns();
 localizeStartTimes();
+keepVsWithTeam();
 markEmptyTables();
