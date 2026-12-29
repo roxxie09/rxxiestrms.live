@@ -9,7 +9,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400&display=swap" rel="stylesheet"/>
 <link href="/css/bootstrap.min.css" rel="stylesheet" type="text/css"/>
-<link href="/css/main2.css" rel="stylesheet" type="text/css"/>
+<link href="/css/main2.css?v=2" rel="stylesheet" type="text/css"/>
 <link href="/imgs/iconn.png" rel="shortcut icon" type="image/png"/>
 <script disable-devtool-auto="" src="https://cdn.jsdelivr.net/npm/disable-devtool/disable-devtool.min.js"></script>
 <script async="" src="https://www.googletagmanager.com/gtag/js?id=G-EQ3BHVQGMN"></script>
@@ -61,6 +61,7 @@
   .tg-info { display: flex; gap: 16px; align-items: flex-start; height: 200px; overflow: hidden; padding: 14px 16px; margin-bottom: 10px;
     border-radius: 10px; background: #161616; border: 1px solid rgba(255, 255, 255, 0.07); }
   .tg-info[hidden] { display: none; }
+  .tg-info { scroll-margin-top: 64px; }     /* brought back into view, it stops under the menu bar */
   .tg-pic { flex: 0 0 160px; }
   .tg-pic .ch-icon { width: 160px; height: 90px; flex-basis: 160px; padding: 6px 8px; }
   .tg-text { flex: 1; min-width: 0; }
@@ -999,7 +1000,7 @@
         return;
       }
       select(b);
-      if (info.getBoundingClientRect().top < 0) info.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (info.getBoundingClientRect().top < document.querySelector('.navbar').offsetHeight) info.scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
     list.addEventListener('focusin', function (e) {
       var b = e.target.closest('.tg-cell');
@@ -1196,6 +1197,6 @@
   });
 </script>
 <script src="/js/bootstrap.bundle.min.js"></script>
-</script><script src="/js/viewers.js" defer></script>
+</script><script src="/js/viewers.js?v=2" defer></script>
 </body>
 </html>

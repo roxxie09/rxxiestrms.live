@@ -137,7 +137,27 @@
       .catch(function () { /* counter is cosmetic -- never break the page */ });
   }
 
+  // YouTube only shows its chat when it's told the right website. The pages say
+  // roxiestreams.info, so on any other domain (.su) the chat stayed empty.
+  function fixChatDomain() {
+    var box = document.getElementById('chatContent');
+    if (!box) return;
+    function fix() {
+      var frame = box.querySelector('iframe[src*="embed_domain="]');
+      if (!frame) return;
+      var src = frame.src.replace(/embed_domain=[^&]*/, 'embed_domain=' + location.hostname);
+      if (src === frame.src) return;
+      var copy = frame.cloneNode(false);   // a fresh frame: a changed one would need Back twice
+      copy.src = src;
+      box.replaceChild(copy, frame);
+    }
+    fix();
+    // the chat button puts a new frame in
+    if (window.MutationObserver) new MutationObserver(fix).observe(box, { childList: true });
+  }
+
   function start() {
+    fixChatDomain();
     injectStyles();
     if (!mount()) return;
     ping();

@@ -235,19 +235,6 @@ def update_games_in_html(
         assign_ncaa_stream_numbers(cfb_games)
         nfl_table.insert_after(build_cfb_section(soup, cfb_games))
 
-    # Inject required JS scripts if missing
-    body = soup.find("body")
-    if body:
-        bootstrap_js = soup.find("script", src="js/bootstrap.bundle.min.js")
-        if not bootstrap_js:
-            bs_tag = soup.new_tag("script", src="js/bootstrap.bundle.min.js")
-            body.append(bs_tag)
-
-        countdown_js = soup.find("script", src="scripts/countdownfinal2.js")
-        if not countdown_js:
-            cd_tag = soup.new_tag("script", src="scripts/countdownfinal2.js")
-            body.append(cd_tag)
-
     with output_html_path.open("w", encoding="utf-8") as file:
         file.write(str(soup.prettify(formatter="minimal")))
 

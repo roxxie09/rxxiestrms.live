@@ -20,6 +20,86 @@ h2,.card-title,.card-text {
     padding-bottom: 4px;
 }
 
+/* The menu bar stays at the top while the page scrolls. The z-index is that high because the
+   buttons inside the video player go up to 9999. */
+.navbar {
+    position: sticky;
+    top: 0;
+    z-index: 10010;
+}
+/* Phones and tablets: the opened menu lies over the page, so nothing under it moves. When the
+   screen is too low for it (a phone held sideways) the menu scrolls by itself. */
+@media (max-width: 991.98px) {
+    .navbar .navbar-collapse {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1;
+        max-height: calc(100vh - 100%);
+        max-height: calc(100dvh - 100%);
+        padding: 0 12px;
+        background-color: #000;
+    }
+    .navbar .navbar-collapse:not(.collapsing) {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    /* A shade over the rest of the page. It belongs to the 3-line button, so tapping it
+       closes the menu too. */
+    .navbar .navbar-toggler {
+        -webkit-tap-highlight-color: transparent;
+    }
+    .navbar .navbar-toggler[aria-expanded="true"]::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: -1;
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+}
+
+/* Schedule tables: the columns have a fixed width, so they don't move while the countdowns run */
+#eventsTable, .schedule-table {
+    table-layout: fixed;
+    overflow-wrap: break-word;
+}
+#eventsTable th:nth-child(2), .schedule-table th:nth-child(2) {
+    width: 28%;
+}
+#eventsTable th:nth-child(3), .schedule-table th:nth-child(3) {
+    width: 22%;
+}
+@media (max-width: 575.98px) {
+    #eventsTable th, #eventsTable td, .schedule-table th, .schedule-table td {
+        padding: 10px 6px;
+    }
+    #eventsTable th:nth-child(2), .schedule-table th:nth-child(2) {
+        width: 27%;
+    }
+    #eventsTable th:nth-child(3), .schedule-table th:nth-child(3) {
+        width: 33%;
+    }
+}
+/* touch screens: the box around a game's name can be tapped, not just the letters */
+@media (pointer: coarse) {
+    #eventsTable td a[href], .schedule-table td a[href] {
+        display: block;
+        margin: -10px -6px;
+        padding: 10px 6px;
+    }
+}
+/* phones: the same margins as the other pages */
+@media (max-width: 575.98px) {
+    body > .alert, body > div.mt-5 {
+        margin-left: 12px;
+        margin-right: 12px;
+    }
+}
+
 a.item-card {
     text-decoration: none;
 }
