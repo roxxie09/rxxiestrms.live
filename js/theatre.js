@@ -7,7 +7,6 @@
   var REST_MS = 3000;   // where the button lies over the picture, it fades once the mouse has rested this long
   var root = document.documentElement;
   var player, hide, show, timer;
-  var scrolled = 0;
 
   function button(name, label, lines) {
     var b = document.createElement('button');
@@ -34,9 +33,10 @@
 
   function set(on, byKeyboard) {
     if (on === isOn()) return;
-    if (on) scrolled = window.pageYOffset;
     root.classList.toggle('theatre', on);
-    if (!on) window.scrollTo({ top: scrolled, behavior: 'instant' });
+    // Back to the top, where the Stream buttons are. On a phone held sideways the button is below the
+    // player, so the page was scrolled down for it, and the menu would cover the Stream buttons.
+    if (!on) window.scrollTo({ top: 0, behavior: 'instant' });
     // A mouse click leaves no button selected, so the space bar still pauses the stream.
     (on ? hide : show).blur();
     if (byKeyboard) (on ? show : hide).focus();
