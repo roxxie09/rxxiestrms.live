@@ -274,6 +274,7 @@ h2,.card-title,.card-text {
        the opened menu lies over the player. */
     html.theatre {
         overflow: hidden;
+        touch-action: manipulation; /* a double tap on the menu bar doesn't zoom either */
     }
     html.theatre .fullplayer {
         position: fixed;
@@ -343,8 +344,9 @@ h2,.card-title,.card-text {
             flex-direction: row;
         }
         html.theatre .fullplayer #playerContainer {
-            min-width: calc((100vh - 3.5rem) * 1.25); /* 70% of its full size */
-            min-width: calc((100dvh - 3.5rem) * 1.25);
+            /* 70% of its full size, or a little less if three Stream buttons need the room */
+            min-width: min((100vh - 3.5rem) * 1.25, 100% - 272px);
+            min-width: min((100dvh - 3.5rem) * 1.25, 100% - 272px);
             height: 100%;
         }
         html.theatre .fullplayer .streamchanger {
@@ -352,6 +354,10 @@ h2,.card-title,.card-text {
             max-width: 420px;
             padding-right: 5px;
             background: #000;
+        }
+        /* iPhones make buttons wider than other browsers do, and then three didn't fit on one line */
+        html.theatre .fullplayer .streambutton {
+            padding-inline: 6px;
         }
     }
     /* at the end of a row of Stream buttons the button covers nothing, so it doesn't fade */
