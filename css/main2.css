@@ -330,27 +330,22 @@ h2,.card-title,.card-text {
             height: 44px;
         }
     }
-    /* A phone held sideways: a row of Stream buttons would make the picture smaller. So they stand
-       one under the other in the empty space left of it, in two columns if there are many. */
+    /* A phone held sideways: a row above the picture would make it smaller. So the Stream buttons
+       stand left of it, next to each other. Only if there are many, they need a second line. */
     @media (max-height: 499.98px) and (min-aspect-ratio: 3/2) {
         html.theatre .fullplayer {
             flex-direction: row;
         }
         html.theatre .fullplayer #playerContainer {
+            min-width: calc((100vh - 3.5rem) * 1.25); /* 70% of its full size */
+            min-width: calc((100dvh - 3.5rem) * 1.25);
             height: 100%;
         }
-        html.theatre .fullplayer .streamchanger:not([hidden]) {
-            display: grid;
-            flex: none;
-            grid-template-rows: repeat(auto-fill, 35px);
-            grid-auto-flow: column;
-            gap: 8px;
-            height: 100%;
-            padding: 8px 8px 8px 12px;
+        html.theatre .fullplayer .streamchanger {
+            align-content: flex-start;
+            max-width: 420px;
+            padding-right: 5px;
             background: #000;
-        }
-        html.theatre .fullplayer .streamchanger .streambutton {
-            margin: 0;
         }
     }
     /* at the end of a row of Stream buttons the button covers nothing, so it doesn't fade */
