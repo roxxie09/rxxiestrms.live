@@ -184,6 +184,12 @@ h2,.card-title,.card-text {
         padding: 7px 8px;
     }
 }
+/* A double tap on a player opens full screen. Safari zoomed the page in with it, so afterwards the
+   left side with the Stream buttons was cut off. This turns only that zoom off: two fingers still
+   zoom and one finger still scrolls. (".panel-player" is a player in MultiView) */
+.fullplayer, .panel-player {
+    touch-action: manipulation;
+}
 /* Theatre mode (js/theatre.js): a button in the chat's bar folds the chat away and the player
    gets the whole window under the menu, until the button on the right brings the chat back. */
 .fullplayer .chat-header {
