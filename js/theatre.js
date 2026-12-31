@@ -43,6 +43,36 @@
     wake();
   }
 
+  // iPhones and iPads: Safari moves the page down a little when the phone is turned or zoomed out, or when
+  // its address bar comes back, and then the menu covers the Stream buttons. If they were in full view
+  // before, the page goes back to its top. A finger that scrolls the page always comes first.
+  function stayAtTop() {
+    if (!window.CSS || !CSS.supports('-webkit-touch-callout', 'none')) return;   // only they know this
+    var GAP = 18;   // so far the page can move before the menu reaches the Stream buttons
+    var atTop = window.pageYOffset < GAP, until = 0, scrolled = 0;
+
+    function back() {
+      if (Date.now() < until && window.pageYOffset > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    function settle() {
+      if (!atTop || Date.now() - scrolled < 500) return;
+      until = Date.now() + 1000;
+      [0, 300, 900].forEach(function (ms) { setTimeout(back, ms); });
+      back();
+    }
+
+    window.addEventListener('resize', settle);
+    document.addEventListener('visibilitychange', settle);   // back from another tab
+    window.addEventListener('scroll', function () {
+      if (Date.now() < until) back();
+      else if (!document.hidden) atTop = window.pageYOffset < GAP;
+    }, { passive: true });
+    document.addEventListener('touchmove', function () {
+      scrolled = Date.now();
+      until = 0;
+    }, { passive: true, capture: true });
+  }
+
   function start() {
     player = document.querySelector('.fullplayer');
     var header = player && player.querySelector('.chat-header');
@@ -55,6 +85,7 @@
     show.addEventListener('click', function (e) { set(false, !e.detail); });
     header.insertBefore(hide, header.firstChild);
     player.appendChild(show);
+    stayAtTop();
 
     ['pointermove', 'pointerdown', 'keydown'].forEach(function (name) {
       document.addEventListener(name, wake, true);
