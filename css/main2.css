@@ -360,8 +360,30 @@ h2,.card-title,.card-text {
             padding-inline: 6px;
         }
     }
+    /* A phone with a shorter, 16:9 screen (iPhone SE, 8): there is room for the row above the picture. So the
+       Stream buttons stay there at every page zoom, in the middle like on a phone held upright. */
+    @media (pointer: coarse) and (min-aspect-ratio: 17/10) and (min-device-aspect-ratio: 11/20) and (max-device-aspect-ratio: 19/10) {
+        html.theatre .fullplayer {
+            flex-direction: column;
+        }
+        html.theatre .fullplayer #playerContainer {
+            min-width: 0;
+            min-height: 55%; /* if there are many buttons and the page is zoomed in, their row scrolls */
+            height: auto;
+        }
+        html.theatre .fullplayer .streamchanger {
+            justify-content: center;
+            max-width: none;
+            padding: 5px 60px;
+            overflow-y: auto;
+            background: #0e0e0e;
+        }
+        html.theatre .fullplayer .streambutton {
+            padding-inline: 6px;
+        }
+    }
     /* at the end of a row of Stream buttons the button covers nothing, so it doesn't fade */
-    @media not all and (max-height: 499.98px) and (min-aspect-ratio: 3/2) {
+    @media not all and (max-height: 499.98px) and (min-aspect-ratio: 3/2), (pointer: coarse) and (min-aspect-ratio: 17/10) and (min-device-aspect-ratio: 11/20) and (max-device-aspect-ratio: 19/10) {
         html.theatre .fullplayer .streamchanger:not([hidden]) ~ .theatre-show {
             top: 5px;
             height: 35px;
